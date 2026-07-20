@@ -4,7 +4,7 @@
 
 from fastapi import APIRouter
 
-from app.api.deps import CurrentUser, DbSession, SentinelAgentDep
+from app.api.deps import CurrentUser, DbSession, ReportRunServiceDep, SentinelAgentDep
 from app.core.errors import ApiError
 from app.repositories.reports import list_reports
 from app.repositories.subscriptions import (
@@ -14,7 +14,13 @@ from app.repositories.subscriptions import (
     list_subscriptions,
     update_subscription,
 )
-from app.schemas.reports import ReportGenerateRequest, ReportListItem, ReportRead
+from app.schemas.reports import (
+    ReportGenerateRequest,
+    ReportListItem,
+    ReportRead,
+    ReportRunRead,
+    ReportRunRequest,
+)
 from app.schemas.responses import ApiResponse, success_response
 from app.schemas.subscriptions import SubscriptionCreate, SubscriptionRead, SubscriptionUpdate
 
@@ -85,6 +91,35 @@ async def generate_subscription_report_endpoint(
         payload.end_date,
     )
     return success_response(ReportRead.model_validate(report).model_dump(), code=201)
+
+
+@router.post(
+    "/{subscription_id}/report-runs",
+    response_model=ApiResponse[ReportRunRead],
+    status_code=201,
+)
+async def run_subscription_report_endpoint(
+    subscription_id: int,
+    payload: ReportRunRequest,
+    session: DbSession,
+    report_run_service: ReportRunServiceDep,
+    current_user: CurrentUser,
+) -> dict[str, object]:
+    """生成报告并返回本次通知任务的准确投递状态。"""
+    if await get_subscription(session, subscription_id, user_id=current_user.user.id) is None:
+        raise ApiError(status_code=404, code="subscription_not_found", message="订阅不存在。")
+    outcome = await report_run_service.run(
+        session,
+        subscription_id,
+        payload.start_date,
+        payload.end_date,
+        payload.send_notification,
+    )
+    data = ReportRunRead(
+        report=ReportRead.model_validate(outcome.report),
+        notification=outcome.notification,
+    )
+    return success_response(data.model_dump(), code=201)
 
 
 @router.get("/{subscription_id}/reports", response_model=ApiResponse[list[ReportRead]])

@@ -1,6 +1,7 @@
 """报告请求与响应结构。"""
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 
@@ -19,6 +20,12 @@ class ReportGenerateRequest(BaseModel):
         if self.end_date < self.start_date:
             raise ValueError("end_date 必须大于或等于 start_date")
         return self
+
+
+class ReportRunRequest(ReportGenerateRequest):
+    """手动运行报告，并可选择立即派发本次新建的通知任务。"""
+
+    send_notification: bool = False
 
 
 class ReportListItem(BaseModel):
@@ -43,6 +50,23 @@ class ReportRead(ReportListItem):
     """完整报告响应，包含 Markdown 正文。"""
 
     content_markdown: str = Field(min_length=1)
+
+
+class NotificationRunRead(BaseModel):
+    """一次手动报告运行的通知请求和投递汇总。"""
+
+    requested: bool
+    status: Literal["not_requested", "not_configured", "sent", "queued", "failed"]
+    sent_count: int = Field(ge=0)
+    queued_count: int = Field(ge=0)
+    failed_count: int = Field(ge=0)
+
+
+class ReportRunRead(BaseModel):
+    """手动报告运行返回的报告正文与通知结果。"""
+
+    report: ReportRead
+    notification: NotificationRunRead
 
 
 class ReportBatchDeleteRequest(BaseModel):

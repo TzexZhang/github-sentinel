@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.errors import ApiError
-from app.db.session import get_session
+from app.db.session import AsyncSessionLocal, get_session
 from app.db.models import User
 from app.repositories.users import get_user_by_session_token
 from app.services.github_client import HttpRepositoryClient
@@ -21,6 +21,8 @@ from app.services.notifications import (
     WeComNotificationSender,
     WebhookNotificationSender,
 )
+from app.services.notification_worker import NotificationWorker
+from app.services.report_runs import ReportRunService
 from app.services.reporting import MarkdownReportRenderer
 from app.services.sentinel import SentinelAgent
 
@@ -107,3 +109,20 @@ async def get_sentinel_agent() -> SentinelAgent:
 
 
 SentinelAgentDep = Annotated[SentinelAgent, Depends(get_sentinel_agent)]
+
+
+def build_report_run_service() -> ReportRunService:
+    """使用生产会话工厂和通知路由构建共享报告运行服务。"""
+    worker = NotificationWorker(
+        session_factory=AsyncSessionLocal,
+        notification_sender=build_notification_router(),
+    )
+    return ReportRunService(build_sentinel_agent(), worker)
+
+
+async def get_report_run_service() -> ReportRunService:
+    """暴露可由集成测试覆盖的报告运行服务依赖。"""
+    return build_report_run_service()
+
+
+ReportRunServiceDep = Annotated[ReportRunService, Depends(get_report_run_service)]
