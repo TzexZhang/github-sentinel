@@ -86,6 +86,10 @@ class Settings(BaseSettings):
     notification_worker_tick_seconds: int = Field(default=30, ge=1)
     auth_cookie_name: str = "github_sentinel_session"
     auth_session_days: int = Field(default=7, ge=1)
+    # 界面版本 Cookie 允许部署环境覆盖名称、有效期和 HTTPS 限制。
+    ui_version_cookie_name: str = "github_sentinel_ui_version"
+    ui_version_cookie_max_age_seconds: int = Field(default=31_536_000, ge=60)
+    ui_version_cookie_secure: bool = False
     admin_username: str = "admin"
     admin_password: str = Field(default="123456", repr=False)
     # 调试模式开关：开启后启用前端热重载轮询等开发期特性。

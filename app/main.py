@@ -24,6 +24,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router as health_router
 from app.api.routes.reports import router as reports_router
 from app.api.routes.subscriptions import router as subscriptions_router
+from app.api.routes.ui import router as ui_router
 from app.api.routes.wecom import router as wecom_router
 # settings: 全局配置单例，从环境变量或 .env 文件加载应用配置
 from app.core.config import settings
@@ -184,6 +185,7 @@ def create_app() -> FastAPI:
     # 例如 subscriptions_router 中的 /subscriptions 端点，最终路径为 /api/subscriptions
     app.include_router(health_router, prefix="/api")
     app.include_router(auth_router, prefix="/api")
+    app.include_router(ui_router, prefix="/api")
     app.include_router(subscriptions_router, prefix="/api")
     app.include_router(reports_router, prefix="/api")
     app.include_router(wecom_router)
