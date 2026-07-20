@@ -17,5 +17,14 @@ Object.defineProperty(window, "matchMedia", {
   }),
 });
 
+class TestResizeObserver implements ResizeObserver {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+// Ant Design layout primitives require ResizeObserver outside real browsers.
+globalThis.ResizeObserver = TestResizeObserver;
+
 // Keep DOM state deterministic across feature tests.
 afterEach(() => cleanup());
