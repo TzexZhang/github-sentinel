@@ -1,0 +1,77 @@
+:root {
+  color: #182230;
+  background: #f4f6f8;
+  font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+}
+
+.app-page {
+  min-height: 100vh;
+  background: #f4f6f8;
+}
+
+.app-page__header {
+  min-height: 136px;
+  padding: 32px clamp(24px, 6vw, 80px) 24px;
+  color: #ffffff;
+  background: #182230;
+  border-bottom: 4px solid #2f7d63;
+}
+
+.app-page__product {
+  display: block;
+  margin-bottom: 12px;
+  color: #b8c3cf;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.app-page__header h1 {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.app-page__content {
+  width: min(100% - 48px, 1120px);
+  margin: 0 auto;
+  padding: 40px 0;
+  border-bottom: 1px solid #cfd6dd;
+}
+
+.app-page__content p {
+  margin: 0;
+  color: #4b5968;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .app-page__header {
+    min-height: 120px;
+    padding: 24px;
+  }
+
+  .app-page__content {
+    width: calc(100% - 32px);
+    padding: 32px 0;
+  }
+}

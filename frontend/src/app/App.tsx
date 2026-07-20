@@ -1,0 +1,38 @@
+import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+
+type PlaceholderPageProps = {
+  title: string;
+  description: string;
+};
+
+/** Provides a stable operational page frame until each feature is migrated. */
+function PlaceholderPage({ title, description }: PlaceholderPageProps) {
+  return (
+    <main className="app-page">
+      <header className="app-page__header">
+        <span className="app-page__product">GitHub Sentinel</span>
+        <h1>{title}</h1>
+      </header>
+      <section className="app-page__content" aria-label={`${title}内容`}>
+        <p>{description}</p>
+      </section>
+    </main>
+  );
+}
+
+/** Declares the initial hash routes without coupling them to server URL rewrites. */
+export function App() {
+  return (
+    <HashRouter>
+      <Routes>
+        <Route path="/login" element={<PlaceholderPage title="登录" description="请登录后继续访问控制台。" />} />
+        <Route path="/register" element={<PlaceholderPage title="注册" description="创建 GitHub Sentinel 账号。" />} />
+        <Route path="/subscriptions" element={<PlaceholderPage title="订阅仓库" description="仓库订阅功能正在迁移。" />} />
+        <Route path="/reports" element={<PlaceholderPage title="报告中心" description="报告生成与预览功能正在迁移。" />} />
+        <Route path="/report-management" element={<PlaceholderPage title="报告管理" description="历史报告管理功能正在迁移。" />} />
+        <Route path="/account" element={<PlaceholderPage title="账号设置" description="账号安全设置功能正在迁移。" />} />
+        <Route path="*" element={<Navigate to="/subscriptions" replace />} />
+      </Routes>
+    </HashRouter>
+  );
+}
