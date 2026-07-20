@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "api:export": "uv run --project .. python ../scripts/export_openapi.py",
+    "api:generate": "openapi-typescript openapi.json -o src/api/schema.d.ts",
+    "api:sync": "pnpm api:export && pnpm api:generate",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview"
