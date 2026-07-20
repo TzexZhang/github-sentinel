@@ -208,6 +208,16 @@ uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_
 | 通知投递 | SMTP 邮件、企业微信通知、任务状态记录 |
 | 运行状态 | 健康检查、运行时信息 |
 
+React 界面迁移使用以下增量接口；现有 Gradio 接口和响应体保持兼容：
+
+| 接口 | 用途 |
+| --- | --- |
+| `POST /api/ui-version` | 将 `react` 或 `gradio` 写入 HttpOnly 界面版本 Cookie |
+| `POST /api/subscriptions/{subscription_id}/report-runs` | 生成报告，并返回本次通知的发送、排队或失败状态 |
+| `GET /api/reports/summaries` | 查询当前用户的报告摘要，不传输 Markdown 正文 |
+| `GET /api/reports/{report_id}` | 查询当前用户拥有的单份完整报告 |
+| `GET /api/subscriptions/{subscription_id}/report-summaries` | 查询指定订阅的报告摘要 |
+
 ## 7. 开源协议
 
 本项目采用 MIT License 开源，详见 [LICENSE](LICENSE)。
