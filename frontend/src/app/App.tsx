@@ -2,6 +2,7 @@ import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
+import { SubscriptionsPage } from "../features/subscriptions/SubscriptionsPage";
 import { AppShell } from "../components/AppShell";
 import { AuthGuard } from "./AuthGuard";
 
@@ -33,7 +34,7 @@ export function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<AuthGuard />}>
           <Route element={<AppShell />}>
-            <Route path="/subscriptions" element={<PlaceholderPage title="订阅仓库" description="仓库订阅功能正在迁移。" />} />
+            <Route path="/subscriptions" element={<SubscriptionsPage />} />
             <Route path="/reports" element={<PlaceholderPage title="报告中心" description="报告生成与预览功能正在迁移。" />} />
             <Route path="/report-management" element={<PlaceholderPage title="报告管理" description="历史报告管理功能正在迁移。" />} />
             <Route path="/account" element={<PlaceholderPage title="账号设置" description="账户安全设置功能正在迁移。" />} />
