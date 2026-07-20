@@ -13,7 +13,7 @@ from app.services.time_utils import report_now
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 
-@router.get("", response_model=ApiResponse)
+@router.get("", response_model=ApiResponse[list[ReportRead]])
 async def list_reports_endpoint(
     session: DbSession,
     current_user: CurrentUser,
@@ -30,7 +30,7 @@ async def list_reports_endpoint(
     return success_response(data)
 
 
-@router.post("/batch-delete", response_model=ApiResponse)
+@router.post("/batch-delete", response_model=ApiResponse[ReportBatchDeleteResult])
 async def batch_delete_reports_endpoint(
     payload: ReportBatchDeleteRequest,
     session: DbSession,

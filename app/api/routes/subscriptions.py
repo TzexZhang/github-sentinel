@@ -21,7 +21,7 @@ from app.schemas.subscriptions import SubscriptionCreate, SubscriptionRead, Subs
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
 
 
-@router.post("", response_model=ApiResponse, status_code=201)
+@router.post("", response_model=ApiResponse[SubscriptionRead], status_code=201)
 async def create_subscription_endpoint(
     payload: SubscriptionCreate,
     session: DbSession,
@@ -32,7 +32,7 @@ async def create_subscription_endpoint(
     return success_response(SubscriptionRead.model_validate(subscription).model_dump(), code=201)
 
 
-@router.get("", response_model=ApiResponse)
+@router.get("", response_model=ApiResponse[list[SubscriptionRead]])
 async def list_subscriptions_endpoint(
     session: DbSession,
     current_user: CurrentUser,
@@ -46,7 +46,7 @@ async def list_subscriptions_endpoint(
     return success_response(data)
 
 
-@router.patch("/{subscription_id}", response_model=ApiResponse)
+@router.patch("/{subscription_id}", response_model=ApiResponse[SubscriptionRead])
 async def update_subscription_endpoint(
     subscription_id: int,
     payload: SubscriptionUpdate,
@@ -63,7 +63,11 @@ async def update_subscription_endpoint(
     return success_response(SubscriptionRead.model_validate(subscription).model_dump())
 
 
-@router.post("/{subscription_id}/reports", response_model=ApiResponse, status_code=201)
+@router.post(
+    "/{subscription_id}/reports",
+    response_model=ApiResponse[ReportRead],
+    status_code=201,
+)
 async def generate_subscription_report_endpoint(
     subscription_id: int,
     payload: ReportGenerateRequest,
@@ -83,7 +87,7 @@ async def generate_subscription_report_endpoint(
     return success_response(ReportRead.model_validate(report).model_dump(), code=201)
 
 
-@router.get("/{subscription_id}/reports", response_model=ApiResponse)
+@router.get("/{subscription_id}/reports", response_model=ApiResponse[list[ReportRead]])
 async def list_subscription_reports_endpoint(
     subscription_id: int,
     session: DbSession,
@@ -101,7 +105,7 @@ async def list_subscription_reports_endpoint(
     return success_response(data)
 
 
-@router.delete("/{subscription_id}", response_model=ApiResponse)
+@router.delete("/{subscription_id}", response_model=ApiResponse[None])
 async def delete_subscription_endpoint(
     subscription_id: int,
     session: DbSession,

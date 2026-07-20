@@ -20,7 +20,7 @@ from app.services.auth import generate_session_token
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/register", response_model=ApiResponse, status_code=201)
+@router.post("/register", response_model=ApiResponse[UserRead], status_code=201)
 async def register_endpoint(
     payload: RegisterRequest,
     session: DbSession,
@@ -43,7 +43,7 @@ async def register_endpoint(
     return success_response(UserRead.model_validate(user).model_dump(), code=201)
 
 
-@router.post("/login", response_model=ApiResponse)
+@router.post("/login", response_model=ApiResponse[UserRead])
 async def login_endpoint(
     payload: LoginRequest,
     session: DbSession,
@@ -71,7 +71,7 @@ async def login_endpoint(
     return success_response(UserRead.model_validate(user).model_dump())
 
 
-@router.post("/logout", response_model=ApiResponse)
+@router.post("/logout", response_model=ApiResponse[None])
 async def logout_endpoint(
     session: DbSession,
     current_user: CurrentUser,
@@ -84,7 +84,7 @@ async def logout_endpoint(
     return success_response(None)
 
 
-@router.post("/change-password", response_model=ApiResponse)
+@router.post("/change-password", response_model=ApiResponse[None])
 async def change_password_endpoint(
     payload: ChangePasswordRequest,
     session: DbSession,
@@ -106,7 +106,7 @@ async def change_password_endpoint(
     return success_response(None)
 
 
-@router.get("/me", response_model=ApiResponse)
+@router.get("/me", response_model=ApiResponse[UserRead])
 async def me_endpoint(current_user: CurrentUser) -> dict[str, object]:
     """返回当前登录用户信息。"""
     return success_response(UserRead.model_validate(current_user.user).model_dump())

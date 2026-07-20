@@ -1,13 +1,16 @@
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel
 
 
-class ApiResponse(BaseModel):
-    """统一 API 响应结构，成功和失败都保持 code/data/success 三字段。"""
+DataT = TypeVar("DataT")
+
+
+class ApiResponse(BaseModel, Generic[DataT]):
+    """统一 API 响应结构，并在 OpenAPI 中保留 data 的具体类型。"""
 
     code: int
-    data: Any | None
+    data: DataT | None
     success: bool
 
 
