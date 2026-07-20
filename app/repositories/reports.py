@@ -9,6 +9,21 @@ from sqlalchemy.orm import selectinload
 from app.db.models import NotificationJob, Report, Subscription
 
 
+async def get_report(
+    session: AsyncSession,
+    report_id: int,
+    user_id: int,
+) -> Report | None:
+    """按报告标识查询当前用户拥有的完整报告，不暴露其他用户的记录。"""
+    result = await session.execute(
+        select(Report)
+        .options(selectinload(Report.subscription))
+        .join(Subscription)
+        .where(Report.id == report_id, Subscription.user_id == user_id),
+    )
+    return result.scalar_one_or_none()
+
+
 async def get_report_by_period(
     session: AsyncSession,
     subscription_id: int,

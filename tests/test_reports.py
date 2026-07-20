@@ -13,6 +13,114 @@ from app.repositories.reports import list_reports
 from app.repositories.users import ensure_default_admin
 
 
+async def _persist_report(
+    session_factory: async_sessionmaker[AsyncSession],
+    subscription_id: int,
+) -> int:
+    """为 API 契约测试写入一条包含 Markdown 正文的完整报告。"""
+    async with session_factory() as session:
+        report = Report(
+            subscription_id=subscription_id,
+            name="acme_sentinel_2026-06-03",
+            content_markdown="# private report",
+            generated_at=datetime(2026, 6, 3, tzinfo=timezone.utc),
+            period_start_date=date(2026, 6, 2),
+            period_end_date=date(2026, 6, 3),
+        )
+        session.add(report)
+        await session.commit()
+        await session.refresh(report)
+        return report.id
+
+
+async def test_report_summaries_omit_markdown(client, session_factory):
+    """全局摘要列表只返回浏览字段，不泄露 Markdown 正文。"""
+    created = await client.post(
+        "/api/subscriptions",
+        json={
+            "repository_url": "https://github.com/acme/sentinel",
+            "interval_seconds": 60,
+        },
+    )
+    subscription_id = created.json()["data"]["id"]
+    await _persist_report(session_factory, subscription_id)
+
+    response = await client.get("/api/reports/summaries")
+
+    assert response.status_code == 200
+    assert response.json()["data"][0]["name"] == "acme_sentinel_2026-06-03"
+    assert "content_markdown" not in response.json()["data"][0]
+
+
+async def test_subscription_report_summaries_omit_markdown(client, session_factory):
+    """订阅级摘要列表保持仓库范围过滤，并排除 Markdown 正文。"""
+    created = await client.post(
+        "/api/subscriptions",
+        json={
+            "repository_url": "https://github.com/acme/sentinel",
+            "interval_seconds": 60,
+        },
+    )
+    subscription_id = created.json()["data"]["id"]
+    await _persist_report(session_factory, subscription_id)
+
+    response = await client.get(
+        f"/api/subscriptions/{subscription_id}/report-summaries",
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()["data"]) == 1
+    assert "content_markdown" not in response.json()["data"][0]
+
+
+async def test_report_detail_returns_owned_markdown(client, session_factory):
+    """报告详情应向所有者返回完整 Markdown 契约。"""
+    created = await client.post(
+        "/api/subscriptions",
+        json={
+            "repository_url": "https://github.com/acme/sentinel",
+            "interval_seconds": 60,
+        },
+    )
+    report_id = await _persist_report(session_factory, created.json()["data"]["id"])
+
+    response = await client.get(f"/api/reports/{report_id}")
+
+    assert response.status_code == 200
+    assert response.json()["data"]["content_markdown"] == "# private report"
+
+
+async def test_report_detail_hides_other_users_report_and_missing_id(
+    client,
+    session_factory,
+):
+    """越权报告与不存在标识统一返回 404，避免暴露资源归属。"""
+    created = await client.post(
+        "/api/subscriptions",
+        json={
+            "repository_url": "https://github.com/acme/sentinel",
+            "interval_seconds": 60,
+        },
+    )
+    report_id = await _persist_report(session_factory, created.json()["data"]["id"])
+    await client.post(
+        "/api/auth/register",
+        json={"username": "alice_20", "password": "secret1"},
+    )
+    await client.post(
+        "/api/auth/login",
+        json={"username": "alice_20", "password": "secret1"},
+    )
+
+    forbidden = await client.get(f"/api/reports/{report_id}")
+    missing = await client.get("/api/reports/999999")
+
+    assert forbidden.status_code == 404
+    assert missing.status_code == 404
+    assert forbidden.json()["data"]["error_code"] == "report_not_found"
+    assert missing.json()["data"]["error_code"] == "report_not_found"
+
+
 async def test_list_subscription_reports_returns_selected_repository_markdown_reports():
     engine = create_async_engine("sqlite+aiosqlite:///:memory:", future=True)
     session_factory = async_sessionmaker(engine, expire_on_commit=False)

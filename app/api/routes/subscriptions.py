@@ -14,7 +14,7 @@ from app.repositories.subscriptions import (
     list_subscriptions,
     update_subscription,
 )
-from app.schemas.reports import ReportGenerateRequest, ReportRead
+from app.schemas.reports import ReportGenerateRequest, ReportListItem, ReportRead
 from app.schemas.responses import ApiResponse, success_response
 from app.schemas.subscriptions import SubscriptionCreate, SubscriptionRead, SubscriptionUpdate
 
@@ -102,6 +102,27 @@ async def list_subscription_reports_endpoint(
         user_id=current_user.user.id,
     )
     data = [ReportRead.model_validate(report).model_dump() for report in reports]
+    return success_response(data)
+
+
+@router.get(
+    "/{subscription_id}/report-summaries",
+    response_model=ApiResponse[list[ReportListItem]],
+)
+async def list_subscription_report_summaries_endpoint(
+    subscription_id: int,
+    session: DbSession,
+    current_user: CurrentUser,
+) -> dict[str, object]:
+    """返回当前用户指定订阅的报告摘要，并保留原完整报告列表端点。"""
+    if await get_subscription(session, subscription_id, user_id=current_user.user.id) is None:
+        raise ApiError(status_code=404, code="subscription_not_found", message="订阅不存在。")
+    reports = await list_reports(
+        session,
+        subscription_id=subscription_id,
+        user_id=current_user.user.id,
+    )
+    data = [ReportListItem.model_validate(report).model_dump() for report in reports]
     return success_response(data)
 
 
