@@ -265,14 +265,15 @@ POST /api/subscriptions/{id}/report-runs
   "report": {},
   "notification": {
     "requested": true,
-    "status": "not_configured | sent | queued",
+    "status": "not_requested | not_configured | sent | queued | failed",
     "sent_count": 0,
-    "queued_count": 0
+    "queued_count": 0,
+    "failed_count": 0
   }
 }
 ```
 
-该接口调用共享服务完成报告生成、通知任务创建和单轮立即投递。Gradio 同步改为调用同一服务，不再单独复制编排逻辑。
+该接口调用共享服务完成报告生成、通知任务创建和单轮立即投递。立即投递只处理本次创建的通知任务 ID，不能把队列中其他任务计入响应结果。Gradio 同步改为调用同一服务，不再单独复制编排逻辑。
 
 ### 10.3 报告读取
 
