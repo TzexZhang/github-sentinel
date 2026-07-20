@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -151,5 +151,84 @@ async def test_notification_worker_processes_at_most_50_pending_jobs_per_run():
     assert len(router.calls) == 50
     assert sent_count == 50
     assert pending_count == 5
+
+    await engine.dispose()
+
+
+async def test_notification_worker_processes_only_requested_pending_job_ids():
+    """定向派发只处理指定且到期的 pending 任务，不消费其他待发任务。"""
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:", future=True)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+
+    now = datetime.now(timezone.utc)
+    async with session_factory() as session:
+        subscription = Subscription(
+            platform="github",
+            owner="acme",
+            repo="sentinel",
+            repository_url="https://github.com/acme/sentinel",
+            interval_seconds=60,
+        )
+        channel = NotificationChannel(
+            name="team-webhook",
+            channel_type="webhook",
+            target="release-bot",
+        )
+        session.add_all([subscription, channel])
+        await session.flush()
+        jobs: list[NotificationJob] = []
+        for index in range(4):
+            report = Report(
+                subscription_id=subscription.id,
+                name=f"report-{index}",
+                content_markdown=f"# report {index}",
+                generated_at=now,
+            )
+            session.add(report)
+            await session.flush()
+            job = NotificationJob(
+                subscription_id=subscription.id,
+                report_id=report.id,
+                notification_channel_id=channel.id,
+                subject=report.name,
+                dedupe_key=f"{report.id}:{channel.id}",
+            )
+            jobs.append(job)
+            session.add(job)
+        await session.flush()
+        # 显式固定到期边界，避免 ORM 默认时间晚于测试时钟导致竞态。
+        jobs[0].next_attempt_at = now - timedelta(seconds=1)
+        jobs[1].next_attempt_at = now - timedelta(seconds=1)
+        jobs[2].next_attempt_at = now + timedelta(hours=1)
+        jobs[3].status = "sent"
+        await session.commit()
+        job_ids = tuple(job.id for job in jobs)
+
+    router = RecordingNotificationRouter()
+    worker = NotificationWorker(
+        session_factory=session_factory,
+        notification_sender=router,
+        now_provider=lambda: now,
+    )
+
+    result = await worker.run_pending_once(job_ids=job_ids[1:])
+
+    async with session_factory() as session:
+        stored_jobs = list(
+            (
+                await session.execute(select(NotificationJob).order_by(NotificationJob.id))
+            )
+            .scalars()
+            .all(),
+        )
+
+    assert result.checked == 1
+    assert result.sent == 1
+    assert result.failed == 0
+    assert [call[1] for call in router.calls] == ["report-1"]
+    assert [job.status for job in stored_jobs] == ["pending", "sent", "pending", "sent"]
 
     await engine.dispose()

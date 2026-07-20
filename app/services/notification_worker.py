@@ -72,11 +72,14 @@ class NotificationWorker:
             pass
         self._logger.info("通知 Worker 已停止")
 
-    async def run_pending_once(self) -> NotificationWorkerRunResult:
-        """扫描并投递当前待发送通知任务。"""
+    async def run_pending_once(
+        self,
+        job_ids: list[int] | tuple[int, ...] | None = None,
+    ) -> NotificationWorkerRunResult:
+        """扫描待发送任务；指定标识时只投递本次调用关联的任务。"""
         now = self._now_provider()
         async with self._session_factory() as session:
-            jobs = await self._list_pending_jobs(session, now)
+            jobs = await self._list_pending_jobs(session, now, job_ids)
             sent = 0
             failed = 0
             for job in jobs:
@@ -120,19 +123,19 @@ class NotificationWorker:
         self,
         session: AsyncSession,
         now: datetime,
+        job_ids: list[int] | tuple[int, ...] | None = None,
     ) -> list[NotificationJob]:
+        statement = select(NotificationJob).options(
+            selectinload(NotificationJob.notification_channel),
+            selectinload(NotificationJob.report),
+        ).where(
+            NotificationJob.status == "pending",
+            NotificationJob.next_attempt_at <= now,
+        )
+        if job_ids is not None:
+            statement = statement.where(NotificationJob.id.in_(job_ids))
         result = await session.execute(
-            select(NotificationJob)
-            .options(
-                selectinload(NotificationJob.notification_channel),
-                selectinload(NotificationJob.report),
-            )
-            .where(
-                NotificationJob.status == "pending",
-                NotificationJob.next_attempt_at <= now,
-            )
-            .order_by(NotificationJob.id)
-            .limit(self._batch_size),
+            statement.order_by(NotificationJob.id).limit(self._batch_size),
         )
         return list(result.scalars().all())
 

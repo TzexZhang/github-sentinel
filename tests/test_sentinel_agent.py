@@ -135,6 +135,7 @@ async def test_sentinel_agent_collects_events_generates_report_and_creates_notif
     assert result.stored_events == 1
     assert result.report_id is not None
     assert result.notification_sent is False
+    assert result.notification_job_ids == ()
     assert sender.messages == []
     assert [
         (job.notification_channel_id, job.status, job.subject, job.report_id)
@@ -255,12 +256,15 @@ async def test_manual_current_report_generates_when_no_incremental_events_or_exi
             subscription.id,
             report_date,
             report_date,
+            send_notification=True,
         )
         reports = list((await session.execute(select(Report))).scalars().all())
 
     assert result.fetched_events == 0
     assert result.stored_events == 0
     assert result.report_id == report.id
+    assert result.notification_sent is False
+    assert result.notification_job_ids == ()
     assert report.period_start_date == report_date
     assert report.period_end_date == report_date
     assert report.content_markdown == "acme/sentinel: "
@@ -330,6 +334,7 @@ async def test_manual_historical_existing_report_creates_notification_jobs_when_
 
     assert returned_report.id == report.id
     assert result.notification_sent is True
+    assert result.notification_job_ids == tuple(job.id for job in jobs)
     assert [(job.report_id, job.notification_channel_id, job.status) for job in jobs] == [
         (report.id, channel.id, "pending"),
     ]
@@ -414,6 +419,7 @@ async def test_manual_historical_existing_report_creates_new_notification_job_wh
 
     assert returned_report.id == report.id
     assert result.notification_sent is True
+    assert result.notification_job_ids == (jobs[1].id,)
     assert [(job.report_id, job.notification_channel_id, job.status) for job in jobs] == [
         (report.id, channel.id, "sent"),
         (report.id, channel.id, "pending"),
@@ -594,6 +600,7 @@ async def test_sentinel_agent_generates_historical_date_range_report_from_stored
 
     assert result.fetched_events == 0
     assert result.stored_events == 0
+    assert result.notification_job_ids == ()
     assert report.name == "acme_sentinel_2026-05-29_2026-05-30"
     assert report.content_markdown == "# LLM Report\n\n- Fix login regression"
     assert "Stored issue update" in llm_client.prompts[0]

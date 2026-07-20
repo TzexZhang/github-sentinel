@@ -33,6 +33,8 @@ class SentinelRunResult:
     stored_events: int
     report_id: int | None
     notification_sent: bool
+    # 仅记录本次手动运行新建的通知任务，供调用方定向派发。
+    notification_job_ids: tuple[int, ...] = ()
 
 
 class SentinelAgent:
@@ -302,6 +304,7 @@ class SentinelAgent:
                 stored_events=result.stored_events,
                 report_id=result.report_id,
                 notification_sent=bool(jobs),
+                notification_job_ids=tuple(job.id for job in jobs),
             ),
             report,
         )
