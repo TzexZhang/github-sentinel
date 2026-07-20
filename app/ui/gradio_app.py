@@ -24,9 +24,10 @@ from app.schemas.subscriptions import (
     normalize_notification_channel_name,
     validate_notification_channel_target,
 )
+from app.services.notification_worker import NotificationWorker
+from app.services.report_runs import ReportRunService
 from app.services.time_utils import format_report_datetime
 from app.services.time_utils import report_now
-from app.services.notification_worker import NotificationWorker
 
 REPORT_WINDOW_CHOICES = [
     ("一天内", "1d"),
@@ -1003,28 +1004,24 @@ async def generate_report_from_ui(
         async with AsyncSessionLocal() as session:
             if await get_subscription(session, int(subscription_id), user_id=user_id) is None:
                 raise ApiError(status_code=404, code="subscription_not_found", message="订阅不存在。")
-            result, report = await build_sentinel_agent().generate_report_for_date_range(
+            notification_worker = NotificationWorker(
+                session_factory=AsyncSessionLocal,
+                notification_sender=build_notification_router(),
+                tick_seconds=settings.notification_worker_tick_seconds,
+            )
+            outcome = await ReportRunService(
+                build_sentinel_agent(),
+                notification_worker,
+            ).run(
                 session,
                 int(subscription_id),
                 parsed_start,
                 parsed_end,
                 send_notification=bool(send_notification),
             )
+            report = outcome.report
         reports = await _list_reports(int(subscription_id), user_id=user_id)
-        status = f"报告生成成功：{report.name}"
-        if send_notification:
-            worker_result = (
-                await _dispatch_pending_notifications_once()
-                if result.notification_sent
-                else None
-            )
-            status = (
-                f"报告生成成功并已发送通知：{report.name}"
-                if worker_result is not None and worker_result.sent > 0
-                else f"报告生成成功并已加入通知队列：{report.name}"
-                if result.notification_sent
-                else f"报告生成成功，但该订阅没有启用通知通道：{report.name}"
-            )
+        status = _format_report_run_status(report.name, outcome.notification.status)
         return (
             status,
             gr.update(choices=format_report_choices(reports), value=report.id),
@@ -1295,13 +1292,16 @@ async def _list_reports(
         )
 
 
-async def _dispatch_pending_notifications_once():
-    worker = NotificationWorker(
-        session_factory=AsyncSessionLocal,
-        notification_sender=build_notification_router(),
-        tick_seconds=settings.notification_worker_tick_seconds,
-    )
-    return await worker.run_pending_once()
+def _format_report_run_status(report_name: str, notification_status: str) -> str:
+    """将共享服务的通知结果映射为 Gradio 的中文成功文案。"""
+    status_templates = {
+        "sent": "报告生成成功并已发送通知：{report_name}",
+        "queued": "报告生成成功并已加入通知队列：{report_name}",
+        "not_configured": "报告生成成功，但该订阅没有启用通知通道：{report_name}",
+        "failed": "报告生成成功，但通知发送失败：{report_name}",
+        "not_requested": "报告生成成功：{report_name}",
+    }
+    return status_templates[notification_status].format(report_name=report_name)
 
 
 def _resolve_report_window(

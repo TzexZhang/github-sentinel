@@ -4,6 +4,8 @@ import pytest
 
 import app.ui.gradio_app as gradio_app
 from app.db.models import Report, Subscription
+from app.schemas.reports import NotificationRunRead
+from app.services.report_runs import ReportRunOutcome
 from app.ui.gradio_app import (
     _empty_subscription_form_updates,
     _notification_channels_from_ui,
@@ -357,6 +359,126 @@ async def test_load_reports_for_ui_requires_custom_date_range(monkeypatch):
     assert generated_at == "报告生成时间：未选择报告"
     assert preview == "请选择左侧报告后查看内容。"
     assert status == "请选择报告列表范围的开始日期和结束日期。"
+
+
+@pytest.mark.parametrize(
+    ("notification_status", "expected_status"),
+    [
+        ("sent", "报告生成成功并已发送通知：acme_sentinel_2026-06-01"),
+        ("queued", "报告生成成功并已加入通知队列：acme_sentinel_2026-06-01"),
+        (
+            "not_configured",
+            "报告生成成功，但该订阅没有启用通知通道：acme_sentinel_2026-06-01",
+        ),
+        ("failed", "报告生成成功，但通知发送失败：acme_sentinel_2026-06-01"),
+        ("not_requested", "报告生成成功：acme_sentinel_2026-06-01"),
+    ],
+)
+async def test_generate_report_from_ui_uses_shared_report_run_service(
+    monkeypatch,
+    notification_status,
+    expected_status,
+):
+    """Gradio 应复用共享服务，并明确展示每种通知结果。"""
+    seen = {}
+    report = Report(
+        id=7,
+        subscription_id=12,
+        name="acme_sentinel_2026-06-01",
+        content_markdown="# report",
+        generated_at=datetime(2026, 6, 1, 9, 30),
+        period_start_date=date(2026, 6, 1),
+        period_end_date=date(2026, 6, 3),
+    )
+
+    class FakeSession:
+        async def __aenter__(self):
+            return "session"
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+    class FakeWorker:
+        def __init__(self, *, session_factory, notification_sender, tick_seconds):
+            seen["worker"] = (session_factory, notification_sender, tick_seconds)
+
+    class FakeReportRunService:
+        def __init__(self, sentinel_agent, notification_worker):
+            seen["service"] = (sentinel_agent, notification_worker)
+
+        async def run(
+            self,
+            session,
+            subscription_id,
+            start_date,
+            end_date,
+            send_notification,
+        ):
+            seen["run"] = (
+                session,
+                subscription_id,
+                start_date,
+                end_date,
+                send_notification,
+            )
+            return ReportRunOutcome(
+                report=report,
+                notification=NotificationRunRead(
+                    requested=notification_status != "not_requested",
+                    status=notification_status,
+                    sent_count=1 if notification_status == "sent" else 0,
+                    queued_count=1 if notification_status == "queued" else 0,
+                    failed_count=1 if notification_status == "failed" else 0,
+                ),
+            )
+
+    async def fake_current_user_id(_request):
+        return 2
+
+    async def fake_get_subscription(session, subscription_id, *, user_id):
+        seen["subscription"] = (session, subscription_id, user_id)
+        return Subscription(id=subscription_id)
+
+    async def fake_list_reports(subscription_id, *, user_id):
+        seen["list"] = (subscription_id, user_id)
+        return [report]
+
+    sentinel_agent = object()
+    notification_router = object()
+    monkeypatch.setattr(gradio_app, "_current_user_id_from_request", fake_current_user_id)
+    monkeypatch.setattr(gradio_app, "get_subscription", fake_get_subscription)
+    monkeypatch.setattr(gradio_app, "_list_reports", fake_list_reports)
+    monkeypatch.setattr(gradio_app, "AsyncSessionLocal", FakeSession)
+    monkeypatch.setattr(gradio_app, "NotificationWorker", FakeWorker)
+    monkeypatch.setattr(gradio_app, "ReportRunService", FakeReportRunService)
+    monkeypatch.setattr(gradio_app, "build_sentinel_agent", lambda: sentinel_agent)
+    monkeypatch.setattr(gradio_app, "build_notification_router", lambda: notification_router)
+
+    status, choices, generated_at, preview = await gradio_app.generate_report_from_ui(
+        12,
+        "2026-06-01",
+        "2026-06-03",
+        notification_status != "not_requested",
+        object(),
+    )
+
+    assert status == expected_status
+    assert choices["value"] == 7
+    assert generated_at == "报告生成时间：2026-06-01 09:30:00"
+    assert preview == "# report"
+    assert seen == {
+        "subscription": ("session", 12, 2),
+        "worker": (FakeSession, notification_router, gradio_app.settings.notification_worker_tick_seconds),
+        "service": (sentinel_agent, seen["service"][1]),
+        "run": (
+            "session",
+            12,
+            date(2026, 6, 1),
+            date(2026, 6, 3),
+            notification_status != "not_requested",
+        ),
+        "list": (12, 2),
+    }
 
 
 async def test_load_report_content_for_ui_treats_empty_report_id_as_unselected(monkeypatch):
