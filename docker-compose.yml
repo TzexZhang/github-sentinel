@@ -13,12 +13,12 @@ services:
       - ./data:/app/data
 
   nginx:
-    image: nginx:alpine
+    build:
+      context: .
+      dockerfile: deploy/nginx/Dockerfile
     container_name: github-sentinel-nginx
     restart: unless-stopped
     depends_on:
       - github-sentinel
     ports:
       - "7680:7680"
-    volumes:
-      - ./deploy/nginx/github-sentinel.conf:/etc/nginx/conf.d/default.conf:ro
