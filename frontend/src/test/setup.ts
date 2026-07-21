@@ -26,5 +26,11 @@ class TestResizeObserver implements ResizeObserver {
 // Ant Design layout primitives require ResizeObserver outside real browsers.
 globalThis.ResizeObserver = TestResizeObserver;
 
+const browserGetComputedStyle = window.getComputedStyle.bind(window);
+Object.defineProperty(window, "getComputedStyle", {
+  configurable: true,
+  value: (element: Element) => browserGetComputedStyle(element),
+});
+
 // Keep DOM state deterministic across feature tests.
 afterEach(() => cleanup());

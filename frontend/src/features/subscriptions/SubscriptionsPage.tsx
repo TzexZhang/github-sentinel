@@ -65,7 +65,7 @@ export function SubscriptionsPage() {
       title: "仓库",
       key: "repository",
       render: (_, item) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <Typography.Text strong>{item.owner}/{item.repo}</Typography.Text>
           <Typography.Text type="secondary">{item.platform.toUpperCase()}</Typography.Text>
         </Space>
@@ -151,7 +151,7 @@ export function SubscriptionsPage() {
           <Alert
             type="error"
             showIcon
-            message="订阅加载失败"
+            title="订阅加载失败"
             description={(subscriptionsQuery.error as Error).message}
             action={<Button onClick={() => void subscriptionsQuery.refetch()}>重试</Button>}
           />

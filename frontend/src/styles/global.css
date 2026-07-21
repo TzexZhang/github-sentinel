@@ -10,6 +10,11 @@
   box-sizing: border-box;
 }
 
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid #2f6f9f;
+  outline-offset: 2px;
+}
+
 html,
 body,
 #root {
@@ -20,6 +25,13 @@ body,
 
 body {
   min-height: 100vh;
+}
+
+.app-route-loading {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  background: #f2f4f6;
 }
 
 button,
@@ -215,6 +227,7 @@ input {
 }
 
 .app-shell__content {
+  min-width: 0;
   width: min(100% - 48px, 1280px);
   margin: 0 auto;
   padding: 28px 0 48px;
@@ -245,6 +258,7 @@ input {
 }
 
 .feature-page__content {
+  min-width: 0;
   padding: 28px 0;
 }
 
@@ -308,6 +322,17 @@ input {
 .report-preview__markdown {
   padding: 20px 24px 36px;
   line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.report-preview__markdown img {
+  max-width: 100%;
+  height: auto;
+}
+
+.ant-btn,
+.ant-segmented-item-label {
+  white-space: normal;
 }
 
 .report-preview__markdown pre {
@@ -389,6 +414,11 @@ input {
 
   .feature-page__header--actions {
     flex-direction: column;
+  }
+
+  .feature-page__header--actions > *,
+  .feature-page__header--actions .ant-space {
+    max-width: 100%;
   }
 
   .report-preview {

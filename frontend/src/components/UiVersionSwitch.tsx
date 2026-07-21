@@ -41,7 +41,7 @@ export function UiVersionSwitch() {
         onChange={handleVersionChange}
       />
       {errorMessage ? (
-        <Alert type="error" showIcon message={errorMessage} />
+        <Alert type="error" showIcon title={errorMessage} />
       ) : null}
     </div>
   );

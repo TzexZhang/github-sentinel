@@ -41,7 +41,7 @@ export function RegisterPage() {
           onFinish={handleFinish}
         >
           {errorMessage ? (
-            <Alert type="error" showIcon message={errorMessage} />
+            <Alert type="error" showIcon title={errorMessage} />
           ) : null}
           <Form.Item
             label="用户名"

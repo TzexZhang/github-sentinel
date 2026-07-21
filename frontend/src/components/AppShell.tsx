@@ -1,4 +1,4 @@
-import { MenuOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
+import { CloseOutlined, MenuOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Avatar, Button, ConfigProvider, Drawer } from "antd";
 import { useCallback, useState } from "react";
@@ -39,6 +39,7 @@ export function AppShell() {
           }
           key={path}
           to={path}
+          aria-label={label}
           onClick={closeMobileNavigation}
         >
           <Icon className="app-shell__nav-icon" />
@@ -67,6 +68,15 @@ export function AppShell() {
           placement="left"
           size={280}
           title="GitHub Sentinel"
+          closable={false}
+          extra={
+            <Button
+              type="text"
+              icon={<CloseOutlined />}
+              aria-label="关闭主导航"
+              onClick={closeMobileNavigation}
+            />
+          }
           open={mobileNavigationOpen}
           onClose={closeMobileNavigation}
         >

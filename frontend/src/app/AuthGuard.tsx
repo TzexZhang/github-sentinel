@@ -48,7 +48,7 @@ export function AuthGuard() {
           <Alert
             type="error"
             showIcon
-            message="无法验证登录状态"
+            title="无法验证登录状态"
             description={currentUser.error.message}
           />
         </section>
