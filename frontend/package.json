@@ -9,6 +9,7 @@
     "api:sync": "pnpm api:export && pnpm api:generate",
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "e2e": "playwright test",
     "preview": "vite preview"
   },
   "dependencies": {

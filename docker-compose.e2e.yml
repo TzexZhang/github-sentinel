@@ -1,0 +1,15 @@
+services:
+  github-sentinel:
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:///./data/github_sentinel_e2e.db
+      LLM_PROVIDER: none
+      LLM_API_KEY: ""
+      ZHIPU_API_KEY: ""
+      GEMINI_API_KEY: ""
+      GITHUB_TOKEN: ""
+      GITEE_TOKEN: ""
+      SCHEDULER_ENABLED: "false"
+      NOTIFICATION_WORKER_ENABLED: "false"
+
+  nginx:
+    restart: "no"
