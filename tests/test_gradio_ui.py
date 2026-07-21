@@ -136,6 +136,16 @@ def test_build_gradio_app_contains_core_ui_labels():
     assert "/api/auth/logout" in str(config)
 
 
+def test_gradio_ui_contains_react_version_switch():
+    """Gradio 页面应提供返回 React 版的 Cookie 切换控件。"""
+    ui = build_gradio_app()
+    rendered = str(ui.config)
+
+    assert "React 版" in rendered
+    assert "Gradio 版" in rendered
+    assert "/api/ui-version" in rendered
+
+
 def test_build_gradio_app_defaults_report_dates_to_one_week_range():
     ui = build_gradio_app()
     config = ui.render().get_config_file()

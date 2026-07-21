@@ -361,6 +361,21 @@ async function postJson(url, payload) {
     return data;
 }
 
+async function switchToReactUi() {
+    const button = document.querySelector("[data-switch-react-ui]");
+    const status = document.querySelector("[data-ui-version-status]");
+    if (!button || !status) return;
+    button.disabled = true;
+    status.textContent = "";
+    try {
+        await postJson("/api/ui-version", {version: "react"});
+        window.location.replace("/dashboard");
+    } catch (error) {
+        status.textContent = error.message || "界面版本切换失败。";
+        button.disabled = false;
+    }
+}
+
 function bindUserManagementPanel() {
     const root = document.getElementById("user-management-panel");
     if (!root || root.dataset.bound === "true") return;
@@ -482,6 +497,44 @@ USER_MANAGEMENT_HTML = """
 </div>
 """
 
+UI_VERSION_SWITCH_HTML = """
+<style>
+.ui-version-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+.ui-version-switch button {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid #b9c6be;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #245f4b;
+    cursor: pointer;
+}
+.ui-version-switch button[aria-checked="true"] {
+    border-color: #245f4b;
+    background: #245f4b;
+    color: #ffffff;
+}
+.ui-version-switch button:disabled {
+    cursor: default;
+    opacity: 0.8;
+}
+.ui-version-status {
+    color: #a12d2d;
+    font-size: 14px;
+}
+</style>
+<div class="ui-version-switch" role="radiogroup" aria-label="界面版本">
+  <button type="button" role="radio" aria-checked="false" data-switch-react-ui onclick="switchToReactUi()">React 版</button>
+  <button type="button" role="radio" aria-checked="true" disabled>Gradio 版</button>
+  <span class="ui-version-status" role="alert" aria-live="polite" data-ui-version-status></span>
+</div>
+"""
+
 
 def build_gradio_app() -> gr.Blocks:
     """构建 Git Sentinel 的 Gradio 可视化界面。"""
@@ -494,6 +547,7 @@ def build_gradio_app() -> gr.Blocks:
     with gr.Blocks(title="Git Sentinel Dashboard", fill_height=True) as ui:
         gr.HTML("", head=dashboard_head)
         gr.Markdown("# Git Sentinel Dashboard")
+        gr.HTML(UI_VERSION_SWITCH_HTML)
         editing_subscription_id = gr.State(None)
 
         with gr.Tab("订阅仓库"):
