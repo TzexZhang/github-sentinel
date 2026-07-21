@@ -39,57 +39,103 @@ input {
   font: inherit;
 }
 
-.app-page {
+.auth-page {
+  position: relative;
+  display: grid;
   min-height: 100vh;
-  background: #f4f6f8;
+  place-items: center;
+  padding: 88px 24px 48px;
+  background: #f3f5f7;
 }
 
-.app-page__header {
-  min-height: 136px;
-  padding: 32px clamp(24px, 6vw, 80px) 24px;
-  color: #ffffff;
-  background: #182230;
-  border-bottom: 4px solid #2f7d63;
+.auth-page::before {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 4px;
+  content: "";
+  background: #176b55;
 }
 
-.app-page__product {
+.auth-page__brand {
+  position: absolute;
+  top: 28px;
+  left: clamp(24px, 4vw, 56px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #17212b;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.auth-page__brand .anticon {
+  color: #176b55;
+  font-size: 1.125rem;
+}
+
+.auth-panel {
+  width: min(100%, 404px);
+  padding: 30px 32px 26px;
+  background: #ffffff;
+  border: 1px solid #d6dde3;
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgb(23 33 43 / 8%);
+}
+
+.auth-panel__header {
+  margin-bottom: 26px;
+}
+
+.auth-panel__header span {
   display: block;
-  margin-bottom: 12px;
-  color: #b8c3cf;
-  font-size: 0.875rem;
-  font-weight: 600;
+  margin-bottom: 6px;
+  color: #176b55;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
-.app-page__header h1 {
+.auth-panel__header h1 {
   margin: 0;
-  font-size: 2rem;
-  line-height: 1.2;
+  color: #1f2933;
+  font-size: 1.625rem;
+  line-height: 1.3;
   letter-spacing: 0;
 }
 
-.app-page__content {
-  width: min(100% - 48px, 1120px);
-  margin: 0 auto;
-  padding: 40px 0;
-  border-bottom: 1px solid #cfd6dd;
+.auth-form .ant-alert {
+  margin-bottom: 20px;
 }
 
-.app-page__content p {
-  margin: 0;
-  color: #4b5968;
-  font-size: 1rem;
-  line-height: 1.6;
+.auth-form__submit {
+  margin-bottom: 0;
+  padding-top: 4px;
+}
+
+.auth-panel__alternate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 22px;
+  padding-top: 20px;
+  color: #667481;
+  font-size: 0.875rem;
+  border-top: 1px solid #e2e7eb;
 }
 
 @media (max-width: 600px) {
-  .app-page__header {
-    min-height: 120px;
-    padding: 24px;
+  .auth-page {
+    place-items: start center;
+    padding: 92px 16px 32px;
   }
 
-  .app-page__content {
-    width: calc(100% - 32px);
-    padding: 32px 0;
+  .auth-page__brand {
+    top: 26px;
+    left: 20px;
+  }
+
+  .auth-panel {
+    padding: 26px 22px 22px;
   }
 }
 

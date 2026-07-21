@@ -1,12 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Form, Input } from "antd";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import { ApiClientError } from "../../api/client";
 import { replaceAuthenticatedUser } from "../../app/queryClient";
+import { AuthLayout } from "../../components/AuthLayout";
 import { login, type LoginCredentials } from "./api";
-
-const AUTH_FORM_STYLE = { maxWidth: 420 } as const;
 
 /** Collects credentials without persisting or logging password values. */
 export function LoginPage() {
@@ -31,16 +30,16 @@ export function LoginPage() {
   };
 
   return (
-    <main className="app-page">
-      <header className="app-page__header">
-        <span className="app-page__product">GitHub Sentinel</span>
-        <h1>登录</h1>
-      </header>
-      <section className="app-page__content" aria-label="登录表单">
+    <AuthLayout
+      title="登录"
+      alternateText="还没有账号？"
+      alternateLinkText="注册账号"
+      alternateTo="/register"
+    >
         <Form<LoginCredentials>
+          className="auth-form"
           layout="vertical"
           requiredMark={false}
-          style={AUTH_FORM_STYLE}
           onFinish={handleFinish}
         >
           {errorMessage ? (
@@ -60,9 +59,10 @@ export function LoginPage() {
           >
             <Input.Password autoComplete="current-password" />
           </Form.Item>
-          <Form.Item>
+          <Form.Item className="auth-form__submit">
             <Button
               type="primary"
+              block
               htmlType="submit"
               loading={loginMutation.isPending}
               aria-label="登录"
@@ -70,9 +70,7 @@ export function LoginPage() {
               登录
             </Button>
           </Form.Item>
-          <Link to="/register">注册账号</Link>
         </Form>
-      </section>
-    </main>
+    </AuthLayout>
   );
 }

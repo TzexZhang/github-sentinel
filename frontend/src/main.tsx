@@ -6,6 +6,7 @@ import { ConfigProvider } from "antd";
 import { App } from "./app/App";
 import { queryClient } from "./app/queryClient";
 import "./styles/global.css";
+import { appTheme } from "./styles/tokens";
 
 const rootElement = document.getElementById("root");
 
@@ -15,7 +16,7 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <ConfigProvider>
+    <ConfigProvider theme={appTheme}>
       <QueryClientProvider client={queryClient}>
         <App />
       </QueryClientProvider>

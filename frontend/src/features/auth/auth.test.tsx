@@ -39,6 +39,8 @@ describe("authentication flows", () => {
     expect(
       await screen.findByRole("heading", { name: "登录" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "登录账号" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "注册账号" })).toBeInTheDocument();
   });
 
   it("replaces cached account data after login", async () => {
@@ -64,6 +66,8 @@ describe("authentication flows", () => {
     const register = vi.spyOn(authApi, "register").mockResolvedValue(user);
     const { user: interaction } = renderWithProviders(<App />);
 
+    expect(await screen.findByRole("region", { name: "注册账号" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "返回登录" })).toBeInTheDocument();
     await interaction.type(screen.getByLabelText("用户名"), "operator");
     await interaction.type(screen.getByLabelText("密码"), "secret12");
     await interaction.click(screen.getByRole("button", { name: "注册" }));

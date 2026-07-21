@@ -1,11 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { Alert, Button, Form, Input } from "antd";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import { ApiClientError } from "../../api/client";
+import { AuthLayout } from "../../components/AuthLayout";
 import { register, type RegistrationDetails } from "./api";
-
-const AUTH_FORM_STYLE = { maxWidth: 420 } as const;
 
 /** Enforces public registration limits before submitting account data. */
 export function RegisterPage() {
@@ -28,16 +27,16 @@ export function RegisterPage() {
   };
 
   return (
-    <main className="app-page">
-      <header className="app-page__header">
-        <span className="app-page__product">GitHub Sentinel</span>
-        <h1>注册</h1>
-      </header>
-      <section className="app-page__content" aria-label="注册表单">
+    <AuthLayout
+      title="注册"
+      alternateText="已有账号？"
+      alternateLinkText="返回登录"
+      alternateTo="/login"
+    >
         <Form<RegistrationDetails>
+          className="auth-form"
           layout="vertical"
           requiredMark={false}
-          style={AUTH_FORM_STYLE}
           onFinish={handleFinish}
         >
           {errorMessage ? (
@@ -71,9 +70,10 @@ export function RegisterPage() {
               maxLength={12}
             />
           </Form.Item>
-          <Form.Item>
+          <Form.Item className="auth-form__submit">
             <Button
               type="primary"
+              block
               htmlType="submit"
               loading={registerMutation.isPending}
               aria-label="注册"
@@ -81,9 +81,7 @@ export function RegisterPage() {
               注册
             </Button>
           </Form.Item>
-          <Link to="/login">返回登录</Link>
         </Form>
-      </section>
-    </main>
+    </AuthLayout>
   );
 }
