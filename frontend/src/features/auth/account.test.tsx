@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HashRouter } from "react-router-dom";
+import { BrowserRouter } from "react-router-dom";
 
 import { ApiClientError } from "../../api/client";
 import { CURRENT_USER_QUERY_KEY } from "../../app/queryClient";
@@ -17,10 +17,11 @@ const currentUser: authApi.CurrentUser = {
 };
 
 function renderAccount() {
+  window.history.replaceState(null, "", "/dashboard/account");
   return renderWithProviders(
-    <HashRouter>
+    <BrowserRouter basename="/dashboard">
       <AccountPage />
-    </HashRouter>,
+    </BrowserRouter>,
   );
 }
 
@@ -74,7 +75,6 @@ describe("account settings", () => {
   });
 
   it("logs out with the active query client", async () => {
-    window.location.hash = "#/account";
     const logout = vi.spyOn(authApi, "logout").mockResolvedValue(undefined);
     const { queryClient, user } = renderAccount();
     queryClient.setQueryData(CURRENT_USER_QUERY_KEY, currentUser);
@@ -82,6 +82,7 @@ describe("account settings", () => {
     await user.click(screen.getByRole("button", { name: "退出登录" }));
 
     await waitFor(() => expect(logout).toHaveBeenCalledWith(queryClient));
-    expect(window.location.hash).toBe("#/login");
+    expect(window.location.pathname).toBe("/dashboard/login");
+    expect(window.location.hash).toBe("");
   });
 });

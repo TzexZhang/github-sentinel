@@ -289,6 +289,8 @@ The first two commands support focused development. The Compose gateway is requi
 
 The production gateway routes `/dashboard` using the HttpOnly `github_sentinel_ui_version` Cookie. Missing or invalid values default to React; valid values are `react` and `gradio`. The internal Gradio mount is not a supported public URL.
 
+React uses History API routes such as `/dashboard/login`, `/dashboard/subscriptions`, and `/dashboard/reports`; URLs do not contain `#`. Production and development Nginx configurations fall back `/dashboard/*` requests to the React SPA, so nested routes can be refreshed directly.
+
 React assets use immutable long-term caching. Dashboard HTML and Gradio responses use `Cache-Control: no-store` and `Vary: Cookie`. Set `UI_VERSION_COOKIE_SECURE=true` when production is served over HTTPS.
 
 For an emergency per-browser rollback, select Gradio in the version control or call `POST /api/ui-version` with `{"ui_version":"gradio"}`, then reload `/dashboard`. Set the value back to `react` to restore the default UI.

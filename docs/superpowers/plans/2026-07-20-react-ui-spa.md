@@ -1,5 +1,7 @@
 # React UI SPA Implementation Plan
 
+> 路由决策更新（2026-07-21）：原 HashRouter 实施步骤仅保留为历史记录；当前实现使用 `BrowserRouter` 和 `/dashboard/*` Nginx SPA fallback。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build one lightweight React SPA that fully reproduces the authenticated Gradio workflows while improving the operational layout and interaction model.

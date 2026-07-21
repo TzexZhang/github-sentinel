@@ -1,6 +1,4 @@
-const directVite = /:5173(?:\/|$)/.test(process.env.PLAYWRIGHT_BASE_URL ?? "");
-
-/** Keeps production gateway URLs exact while supporting Vite's canonical trailing slash. */
-export function dashboardPath(hashRoute: `/${string}`): string {
-  return `${directVite ? "/dashboard/#" : "/dashboard#"}${hashRoute}`;
+/** Builds public History API routes shared by Vite and the production gateway. */
+export function dashboardPath(route: `/${string}`): string {
+  return `/dashboard${route}`;
 }

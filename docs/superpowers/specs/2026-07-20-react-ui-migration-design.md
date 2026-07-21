@@ -4,6 +4,8 @@
 - 状态：已确认，待实施计划
 - 范围：使用轻量 React SPA 全量重构现有 Gradio UI，并在迁移期保留 Gradio
 
+> 路由决策更新（2026-07-21）：本文中的 HashRouter 地址已被 History 模式取代。当前 React 页面使用 `/dashboard/login`、`/dashboard/reports` 等无 `#` 地址，公开基础路由仍为 `/dashboard`。
+
 ## 1. 背景
 
 当前可视化界面由 `app/ui/gradio_app.py` 提供，并挂载到 `/dashboard`。Gradio UI 不只负责展示，还直接调用数据库会话、repositories、`SentinelAgent` 和 `NotificationWorker`。FastAPI 已提供认证、订阅和报告 API，但尚未覆盖 Gradio 的全部交互语义，也没有为 TypeScript 客户端提供完整的强类型响应契约。

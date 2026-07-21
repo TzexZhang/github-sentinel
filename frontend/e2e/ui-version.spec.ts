@@ -42,7 +42,7 @@ test("dashboard defaults to React and switches to Gradio and back on the same ro
 
   await page.getByRole("radio", { name: "React 版" }).click();
   await expect(page.getByRole("heading", { name: "订阅仓库" })).toBeVisible();
-  await expect(page).toHaveURL(/\/dashboard\/?#\/subscriptions$/);
+  await expect(page).toHaveURL(/\/dashboard\/subscriptions$/);
   uiCookie = (await context.cookies()).find((cookie) => cookie.name === UI_COOKIE_NAME);
   expect(uiCookie?.value).toBe("react");
 });

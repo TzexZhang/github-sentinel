@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Spin } from "antd";
 import { lazy, Suspense } from "react";
 
@@ -34,10 +34,10 @@ function RouteLoading() {
   );
 }
 
-/** Declares the initial hash routes without coupling them to server URL rewrites. */
+/** Declares clean dashboard URLs beneath the Nginx-backed `/dashboard` base path. */
 export function App() {
   return (
-    <HashRouter>
+    <BrowserRouter basename="/dashboard">
       <Suspense fallback={<RouteLoading />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
@@ -53,6 +53,6 @@ export function App() {
           <Route path="*" element={<Navigate to="/subscriptions" replace />} />
         </Routes>
       </Suspense>
-    </HashRouter>
+    </BrowserRouter>
   );
 }

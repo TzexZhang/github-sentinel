@@ -34,7 +34,7 @@ test("seeded user can log in through the React dashboard", async ({ page }, test
   await expect(page.getByRole("region", { name: "登录账号" })).toBeVisible();
   await captureAuthLayout(page, testInfo, "login");
   await login(page, SEEDED_USERNAME, SEEDED_PASSWORD);
-  await expect(page).toHaveURL(/\/dashboard\/?#\/subscriptions$/);
+  await expect(page).toHaveURL(/\/dashboard\/subscriptions$/);
   await expect(page.getByLabel("当前用户：E2E User")).toBeVisible();
 });
 

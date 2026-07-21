@@ -17,34 +17,35 @@ const currentUser: authApi.CurrentUser = {
 describe("dashboard application shell", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.history.replaceState(null, "", "/dashboard/subscriptions");
     vi.spyOn(authApi, "getCurrentUser").mockResolvedValue(currentUser);
     vi.spyOn(subscriptionsApi, "listSubscriptions").mockResolvedValue([]);
   });
 
   afterEach(() => vi.restoreAllMocks());
 
-  it("falls back from an unknown hash route to subscriptions", async () => {
-    window.location.hash = "#/unknown";
+  it("falls back from an unknown history route to subscriptions", async () => {
+    window.history.replaceState(null, "", "/dashboard/unknown");
 
     renderWithProviders(<App />);
 
     expect(await screen.findByRole("heading", { name: "订阅仓库" })).toBeInTheDocument();
-    expect(window.location.hash).toBe("#/subscriptions");
+    expect(window.location.pathname).toBe("/dashboard/subscriptions");
+    expect(window.location.hash).toBe("");
   });
 
   it("exposes keyboard-focusable navigation links", async () => {
-    window.location.hash = "#/subscriptions";
     const { user } = renderWithProviders(<App />);
     const reportsLink = await screen.findByRole("link", { name: "报告中心" });
 
     reportsLink.focus();
     expect(reportsLink).toHaveFocus();
     await user.keyboard("{Enter}");
-    expect(window.location.hash).toBe("#/reports");
+    expect(window.location.pathname).toBe("/dashboard/reports");
+    expect(window.location.hash).toBe("");
   });
 
   it("opens and closes the responsive navigation drawer", async () => {
-    window.location.hash = "#/subscriptions";
     const { user } = renderWithProviders(<App />);
 
     await user.click(await screen.findByRole("button", { name: "打开主导航" }));
@@ -54,7 +55,6 @@ describe("dashboard application shell", () => {
   });
 
   it("persists and restores the collapsed desktop navigation", async () => {
-    window.location.hash = "#/subscriptions";
     const firstRender = renderWithProviders(<App />);
 
     await firstRender.user.click(

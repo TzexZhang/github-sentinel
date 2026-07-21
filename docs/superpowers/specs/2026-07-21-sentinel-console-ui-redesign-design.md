@@ -6,7 +6,7 @@
 
 ## 1. Objective
 
-Redesign the React dashboard as a restrained professional operations console. The redesign must correct the report-center overlap and the unbalanced authentication layout while preserving every existing workflow, route, API contract, Cookie rule, and user-visible capability.
+Redesign the React dashboard as a restrained professional operations console. The redesign must correct the report-center overlap and the unbalanced authentication layout while preserving every existing workflow, public base route, API contract, Cookie rule, and user-visible capability.
 
 The target users repeatedly scan repositories, generate and inspect reports, manage stored reports, and maintain their account. The interface therefore prioritizes information density, predictable placement, readable long-form reports, and efficient repeated actions over marketing presentation or decorative composition.
 
@@ -18,6 +18,7 @@ The target users repeatedly scan repositories, generate and inspect reports, man
 - Report center: fixed-width control sidebar plus flexible report body.
 - Theme: light workspace only, with a dark navigation sidebar.
 - Public route: both React and Gradio continue to use `/dashboard`.
+- React internal navigation uses History API paths beneath `/dashboard` and contains no URL hash.
 - UI version preference: continue using the existing HttpOnly Cookie.
 - Sidebar collapsed preference: store locally in `localStorage` because it is presentation-only and does not affect server routing.
 
@@ -149,11 +150,11 @@ Components continue to use Ant Design primitives and Lucide-equivalent existing 
 
 ## 9. Contracts And Data Flow
 
-No public contract changes are part of this redesign:
+No backend contract changes are part of this redesign:
 
 - No FastAPI endpoint, Pydantic schema, OpenAPI type, or database model changes.
 - No authentication or authorization behavior changes.
-- No route changes.
+- The public base remains `/dashboard`; React child routes use `/dashboard/<view>` with Nginx SPA fallback.
 - No change to `github_sentinel_ui_version=react|gradio` Cookie semantics.
 - No change to Gradio behavior.
 

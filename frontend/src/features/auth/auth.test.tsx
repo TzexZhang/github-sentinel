@@ -18,7 +18,7 @@ const user = {
 
 describe("authentication flows", () => {
   beforeEach(() => {
-    window.location.hash = "#/subscriptions";
+    window.history.replaceState(null, "", "/dashboard/subscriptions");
   });
 
   afterEach(() => {
@@ -44,7 +44,7 @@ describe("authentication flows", () => {
   });
 
   it("replaces cached account data after login", async () => {
-    window.location.hash = "#/login";
+    window.history.replaceState(null, "", "/dashboard/login");
     vi.spyOn(authApi, "login").mockResolvedValue(user);
     vi.spyOn(authApi, "getCurrentUser").mockResolvedValue(user);
     const { queryClient, user: interaction } = renderWithProviders(<App />);
@@ -62,7 +62,7 @@ describe("authentication flows", () => {
   });
 
   it("validates registration and returns to login after success", async () => {
-    window.location.hash = "#/register";
+    window.history.replaceState(null, "", "/dashboard/register");
     const register = vi.spyOn(authApi, "register").mockResolvedValue(user);
     const { user: interaction } = renderWithProviders(<App />);
 
