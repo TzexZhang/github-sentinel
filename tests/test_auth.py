@@ -154,6 +154,22 @@ async def test_dashboard_is_accessible_after_login(client):
     assert response.status_code != 303
 
 
+async def test_internal_gradio_mount_requires_login(anonymous_client):
+    """内部 Gradio 路由必须复用 Dashboard 会话鉴权。"""
+    response = await anonymous_client.get("/_ui/gradio/", follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login"
+
+
+async def test_authenticated_internal_gradio_mount_serves_ui(client):
+    """已登录用户可通过内部挂载路径访问 Gradio UI。"""
+    response = await client.get("/_ui/gradio/")
+
+    assert response.status_code == 200
+    assert "Git Sentinel Dashboard" in response.text
+
+
 async def test_register_creates_user_with_hashed_password(anonymous_client, session_factory):
     response = await anonymous_client.post(
         "/api/auth/register",

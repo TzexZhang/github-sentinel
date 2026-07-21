@@ -15,8 +15,9 @@ async def test_runtime_status_returns_instance_id(client):
     assert payload["instance_id"]
 
 
-async def test_dashboard_route_serves_gradio_ui(client):
-    response = await client.get("/dashboard/")
+async def test_root_still_redirects_to_stable_dashboard(anonymous_client):
+    """根路由始终指向由网关选择实现的公开 Dashboard 地址。"""
+    response = await anonymous_client.get("/", follow_redirects=False)
 
-    assert response.status_code == 200
-    assert "Git Sentinel Dashboard" in response.text
+    assert response.status_code == 307
+    assert response.headers["location"] == "/dashboard"

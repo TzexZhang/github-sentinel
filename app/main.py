@@ -15,6 +15,7 @@ import gradio as gr
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse
+from starlette.routing import Mount
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 # --- 项目内部模块导入 ---
@@ -51,6 +52,13 @@ from app.ui.gradio_app import build_gradio_app
 
 logger = get_logger("main")
 APP_INSTANCE_ID = uuid4().hex
+PROTECTED_UI_PREFIXES = ("/dashboard", "/_ui/gradio")
+INTERNAL_GRADIO_PATH = "/_ui/gradio"
+
+
+def _is_protected_ui_path(path: str) -> bool:
+    """判断请求路径是否属于需要 Dashboard 会话保护的 UI 路由。"""
+    return any(path == prefix or path.startswith(f"{prefix}/") for prefix in PROTECTED_UI_PREFIXES)
 
 
 # @asynccontextmanager 装饰器将下方异步函数变为异步上下文管理器
@@ -114,7 +122,7 @@ class DashboardAuthMiddleware:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not str(scope.get("path", "")).startswith("/dashboard"):
+        if scope["type"] != "http" or not _is_protected_ui_path(str(scope.get("path", ""))):
             await self.app(scope, receive, send)
             return
 
@@ -126,6 +134,19 @@ class DashboardAuthMiddleware:
 
         response = RedirectResponse("/login", status_code=303)
         await response(scope, receive, send)
+
+
+class InternalGradioRootPathMiddleware:
+    """恢复内部 mount 路径，同时保留 Gradio 用于生成公开 URL 的 root_path。"""
+
+    def __init__(self, app: ASGIApp, internal_root_path: str) -> None:
+        self.app = app
+        self.internal_root_path = internal_root_path
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        routed_scope = dict(scope)
+        routed_scope["root_path"] = self.internal_root_path
+        await self.app(routed_scope, receive, send)
 
 
 class RequestLoggingMiddleware:
@@ -149,7 +170,7 @@ class RequestLoggingMiddleware:
         try:
             await self.app(scope, receive, send)
         except asyncio.CancelledError:
-            if path.startswith("/dashboard/gradio_api/"):
+            if path.startswith("/_ui/gradio/gradio_api/"):
                 return
             raise
         finally:
@@ -210,7 +231,28 @@ def create_app() -> FastAPI:
     app.add_middleware(DashboardAuthMiddleware)
     app.add_middleware(RequestLoggingMiddleware)
 
-    return gr.mount_gradio_app(app, build_gradio_app(), path="/dashboard")
+    # Gradio 仅在应用内部挂载；root_path 保持浏览器公开地址为 /dashboard，
+    # 由生产网关依据 UI 版本 Cookie 将公开请求改写到此内部路径。
+    mounted_app = gr.mount_gradio_app(
+        app,
+        build_gradio_app(),
+        path=INTERNAL_GRADIO_PATH,
+        root_path="/dashboard",
+    )
+    _install_internal_gradio_root_path_compatibility(mounted_app)
+    return mounted_app
+
+
+def _install_internal_gradio_root_path_compatibility(app: FastAPI) -> None:
+    """修正当前 Gradio/FastAPI 组合中公开 root_path 覆盖内部 mount 的行为。"""
+    for route in app.routes:
+        if isinstance(route, Mount) and route.path == INTERNAL_GRADIO_PATH:
+            route.app.add_middleware(
+                InternalGradioRootPathMiddleware,
+                internal_root_path=INTERNAL_GRADIO_PATH,
+            )
+            return
+    raise RuntimeError("Gradio internal mount was not created")
 
 
 # 模块级变量：创建全局应用实例
