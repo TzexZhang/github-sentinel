@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: "jsdom",
+      // Playwright owns e2e/*.spec.ts; Vitest only collects colocated React unit tests.
+      include: ["src/**/*.test.{ts,tsx}"],
       setupFiles: "./src/test/setup.ts",
     },
   };
