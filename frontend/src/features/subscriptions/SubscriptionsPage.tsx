@@ -103,15 +103,13 @@ export function SubscriptionsPage() {
             cancelText="取消"
             onConfirm={() => deleteMutation.mutate(item.id)}
           >
-            <Tooltip title="删除订阅">
-              <Button
-                type="text"
-                danger
-                icon={<DeleteOutlined />}
-                aria-label="删除订阅"
-                loading={deleteMutation.isPending && deleteMutation.variables === item.id}
-              />
-            </Tooltip>
+            <Button
+              type="text"
+              danger
+              icon={<DeleteOutlined />}
+              aria-label="删除订阅"
+              loading={deleteMutation.isPending && deleteMutation.variables === item.id}
+            />
           </Popconfirm>
         </Space>
       ),
