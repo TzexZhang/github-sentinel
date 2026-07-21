@@ -233,6 +233,17 @@ input {
   letter-spacing: 0;
 }
 
+.feature-page__header--actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.feature-page__header--actions .ant-typography {
+  margin-top: 0;
+}
+
 .feature-page__content {
   padding: 28px 0;
 }
@@ -306,6 +317,23 @@ input {
   border-radius: 4px;
 }
 
+.account-settings {
+  display: grid;
+  grid-template-columns: minmax(220px, 360px) minmax(280px, 480px);
+  gap: 48px;
+}
+
+.account-settings__password h2 {
+  margin: 0 0 18px;
+  color: #202a34;
+  font-size: 1.25rem;
+  letter-spacing: 0;
+}
+
+.account-settings__password .ant-alert {
+  margin-bottom: 16px;
+}
+
 .app-shell__drawer .app-shell__navigation {
   padding-inline: 0;
 }
@@ -352,6 +380,15 @@ input {
 
   .report-center {
     grid-template-columns: 1fr;
+  }
+
+  .feature-page__header--actions,
+  .account-settings {
+    grid-template-columns: 1fr;
+  }
+
+  .feature-page__header--actions {
+    flex-direction: column;
   }
 
   .report-preview {

@@ -12,6 +12,7 @@ import { clearAuthenticatedCache } from "../../app/queryClient";
 export type CurrentUser = components["schemas"]["UserRead"];
 export type LoginCredentials = components["schemas"]["LoginRequest"];
 export type RegistrationDetails = components["schemas"]["RegisterRequest"];
+export type ChangePasswordDetails = components["schemas"]["ChangePasswordRequest"];
 
 /** Normalizes generated success and runtime error responses into one contract. */
 function unwrapApiResult<T>(
@@ -54,6 +55,14 @@ export async function register(
     body: details,
   });
   return unwrapApiResult<CurrentUser>(data, error, response.status);
+}
+
+/** Changes the active user's password without exposing session or hash data. */
+export async function changePassword(details: ChangePasswordDetails): Promise<void> {
+  const { data, error, response } = await api.POST("/api/auth/change-password", {
+    body: details,
+  });
+  unwrapApiResult<null>(data, error, response.status);
 }
 
 /** Revokes the server session and always removes local account-scoped state. */
