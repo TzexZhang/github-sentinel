@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install Python dependencies
+        run: uv sync --group dev --frozen
+      - name: Lint Python
+        run: uv run ruff check app tests scripts
+      - name: Run Python tests
+        run: uv run pytest -q
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Install Python dependencies for OpenAPI export
+        run: uv sync --frozen
+      - name: Install frontend dependencies
+        run: pnpm --dir frontend install --frozen-lockfile
+      - name: Regenerate the API client
+        run: pnpm --dir frontend api:sync
+      - name: Verify generated API files are committed
+        run: git diff --exit-code -- frontend/openapi.json frontend/src/api/schema.d.ts
+      - name: Type-check frontend
+        run: pnpm --dir frontend exec tsc --noEmit
+      - name: Run frontend tests
+        run: pnpm --dir frontend exec vitest run
+      - name: Build frontend
+        run: pnpm --dir frontend build
+
+  e2e:
+    name: Browser E2E
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Install test dependencies
+        run: |
+          uv sync --group dev --frozen
+          pnpm --dir frontend install --frozen-lockfile
+          pnpm --dir frontend exec playwright install --with-deps chromium
+      - name: Create isolated E2E data
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///./data/github_sentinel_e2e.db
+        run: |
+          cp env.example .env
+          uv run python scripts/seed_e2e.py
+      - name: Build and start the production-style gateway
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
+      - name: Wait for the gateway
+        run: |
+          for attempt in {1..60}; do
+            curl --fail --silent http://127.0.0.1:7680/api/health && exit 0
+            sleep 2
+          done
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs
+          exit 1
+      - name: Run browser workflows
+        run: pnpm --dir frontend e2e
+      - name: Capture container logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs --no-color > docker-compose-e2e.log
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-artifacts
+          if-no-files-found: ignore
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+            docker-compose-e2e.log
+      - name: Stop E2E services
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml down --remove-orphans

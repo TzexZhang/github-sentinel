@@ -125,11 +125,11 @@ Capabilities include:
 
 ### 2.7 Graphical Interface
 
-The graphical interface is built with Gradio to lower the usage barrier so non-backend users can complete subscription, retrieval, and report operations.
+The default dashboard is a React single-page application. A functionally equivalent Gradio interface remains available through the same public `/dashboard` route, and users can switch versions from either UI.
 
 Capabilities include:
 
-- Provide a Gradio-based visual operation entry.
+- Provide React and Gradio visual operation entries without changing the public route.
 - Manage and delete subscriptions through forms.
 - Automatically load the report list after a subscription is selected.
 - Query reports by recent time range or custom date range.
@@ -218,7 +218,7 @@ Teams can filter reports by time range and use them for daily reports, weekly re
 | Report Generation | Generate Chinese project reports, view historical reports, filter by time range, record report periods, update duplicate period reports |
 | Multi-Model Support | Built-in model capability, custom model integration, mainstream model configuration |
 | Scheduled Tasks | Second-level frequency, daily/weekly cycles, long-running tasks |
-| Graphical Interface | Gradio visual entry with subscription deletion, automatic report-list loading, date-range selection, and report preview |
+| Graphical Interface | React SPA by default, retained Gradio version, same-route switching, subscription management, and report workflows |
 | Containerization | Standardized deployment and lower cross-environment runtime cost |
 | Continuous Integration | Automated tests, quality checks, pre-release validation |
 | Security | Optional credentials, encrypted credential storage, no credential exposure in pages or APIs |
@@ -256,23 +256,44 @@ For Docker deployments, `docker-compose.yml` mounts host `./data` to container `
 
 ### 6.3 Start The Service
 
+For focused backend and Gradio debugging, run:
+
 ```powershell
-uv run python -m uvicorn app.main:create_app --factory --reload --timeout-graceful-shutdown 1 --timeout-keep-alive 1
+uv run python scripts/dev.py
+```
+
+For focused React development, run Vite in another terminal. API calls proxy to `127.0.0.1:8000` by default:
+
+```powershell
+pnpm --dir frontend dev
+```
+
+Use the Compose development gateway to verify that React and Gradio switch on the same `/dashboard` route:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
 After startup, open:
 
 | Page/API | URL |
 | ---- | ---- |
-| Service Home | `http://127.0.0.1:8000/` |
+| Dashboard through the full gateway | `http://127.0.0.1:7680/dashboard` |
+| React through Vite only | `http://127.0.0.1:5173/dashboard/` |
 | API Docs | `http://127.0.0.1:8000/docs` |
 | Health Check | `http://127.0.0.1:8000/api/health` |
 
-During local development, the Dashboard keeps Gradio frontend connections open. On Windows, when `--reload` stops at `Waiting for connections to close` after code changes, use the `--timeout-graceful-shutdown 1` flag shown above so stale connections are released quickly during reload.
+The first two commands support focused development. The Compose gateway is required for a complete same-route UI-switch test. On Windows, `scripts/dev.py` runs Uvicorn in the current process with a bounded graceful-shutdown timeout so IDE breakpoints work without a reload subprocess.
 
-On Windows, if `uv run uvicorn app.main:create_app --factory --reload` fails with `Failed to canonicalize script path`, use the `uv run python -m uvicorn ...` command above.
+### 6.4 UI Routing And Rollback
 
-### 6.4 Configuration
+The production gateway routes `/dashboard` using the HttpOnly `github_sentinel_ui_version` Cookie. Missing or invalid values default to React; valid values are `react` and `gradio`. The internal Gradio mount is not a supported public URL.
+
+React assets use immutable long-term caching. Dashboard HTML and Gradio responses use `Cache-Control: no-store` and `Vary: Cookie`. Set `UI_VERSION_COOKIE_SECURE=true` when production is served over HTTPS.
+
+For an emergency per-browser rollback, select Gradio in the version control or call `POST /api/ui-version` with `{"ui_version":"gradio"}`, then reload `/dashboard`. Set the value back to `react` to restore the default UI.
+
+### 6.5 Configuration
 
 The project reads non-sensitive defaults from `config/settings.toml`.
 
@@ -283,6 +304,9 @@ Sensitive values should be injected through environment variables and should not
 | `DATABASE_URL` | Database connection URL |
 | `TOKEN_ENCRYPTION_KEY` | Access token encryption key |
 | `GITHUB_SENTINEL_CONFIG` | Custom config file path |
+| `UI_VERSION_COOKIE_NAME` | UI preference Cookie name |
+| `UI_VERSION_COOKIE_MAX_AGE_SECONDS` | UI preference lifetime in seconds |
+| `UI_VERSION_COOKIE_SECURE` | Restrict the UI preference Cookie to HTTPS |
 
 Production environments should explicitly set `TOKEN_ENCRYPTION_KEY`. Generate a Fernet key with:
 
