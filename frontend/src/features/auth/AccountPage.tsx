@@ -1,11 +1,12 @@
 import { LogoutOutlined } from "@ant-design/icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Descriptions, Form, Input, Space } from "antd";
+import { Alert, Button, Descriptions, Form, Input } from "antd";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ApiClientError } from "../../api/client";
 import { CURRENT_USER_QUERY_KEY } from "../../app/queryClient";
+import { PageHeader } from "../../components/PageHeader";
 import {
   changePassword,
   type ChangePasswordDetails,
@@ -40,27 +41,17 @@ export function AccountPage() {
 
   return (
     <main className="feature-page">
-      <header className="feature-page__header feature-page__header--actions">
-        <Space style={{ width: "100%", justifyContent: "space-between" }} wrap>
-          <h1>账号设置</h1>
-          <Button
-            danger
-            icon={<LogoutOutlined />}
-            aria-label="退出登录"
-            loading={logoutMutation.isPending}
-            onClick={() => logoutMutation.mutate()}
-          >
-            退出登录
-          </Button>
-        </Space>
-      </header>
-      <section className="feature-page__content account-settings" aria-label="账号安全设置">
-        <Descriptions column={1} size="small" title="账号信息">
-          <Descriptions.Item label="用户名">{currentUser?.username ?? "-"}</Descriptions.Item>
-          <Descriptions.Item label="显示名称">{currentUser?.display_name ?? "-"}</Descriptions.Item>
-          <Descriptions.Item label="账号类型">{currentUser?.is_admin ? "管理员" : "普通用户"}</Descriptions.Item>
-        </Descriptions>
-        <div className="account-settings__password">
+      <PageHeader title="账号设置" />
+      <div className="feature-page__content account-settings" aria-label="账号安全设置">
+        <section className="settings-panel" aria-label="账号信息">
+          <h2>账号信息</h2>
+          <Descriptions column={1} size="small">
+            <Descriptions.Item label="用户名">{currentUser?.username ?? "-"}</Descriptions.Item>
+            <Descriptions.Item label="显示名称">{currentUser?.display_name ?? "-"}</Descriptions.Item>
+            <Descriptions.Item label="账号类型">{currentUser?.is_admin ? "管理员" : "普通用户"}</Descriptions.Item>
+          </Descriptions>
+        </section>
+        <section className="settings-panel account-settings__password" aria-label="修改密码">
           <h2>修改密码</h2>
           {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
           {success ? <Alert type="success" showIcon title={success} /> : null}
@@ -91,8 +82,20 @@ export function AccountPage() {
               修改密码
             </Button>
           </Form>
-        </div>
-      </section>
+        </section>
+        <section className="settings-panel account-settings__session" aria-label="退出当前账号">
+          <h2>退出当前账号</h2>
+          <Button
+            danger
+            icon={<LogoutOutlined />}
+            aria-label="退出登录"
+            loading={logoutMutation.isPending}
+            onClick={() => logoutMutation.mutate()}
+          >
+            退出登录
+          </Button>
+        </section>
+      </div>
     </main>
   );
 }

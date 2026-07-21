@@ -1,9 +1,10 @@
 import { CheckSquareOutlined, ClearOutlined, DeleteOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Empty, Modal, Space, Table, Typography, message } from "antd";
+import { Alert, Button, Empty, Modal, Space, Table, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
 
+import { PageHeader } from "../../components/PageHeader";
 import {
   batchDeleteReports,
   listUserReportSummaries,
@@ -64,12 +65,13 @@ export function ReportManagementPage() {
     <main className="feature-page">
       {messageContext}
       {modalContext}
-      <header className="feature-page__header feature-page__header--actions">
-        <div>
-          <Typography.Title level={1}>报告管理</Typography.Title>
-          <Typography.Text type="secondary">管理当前账号生成的报告</Typography.Text>
-        </div>
-        <Space wrap>
+      <PageHeader title="报告管理" />
+      <section className="feature-page__content data-surface report-management" aria-label="报告列表">
+        <div className="report-management__toolbar" role="toolbar" aria-label="报告批量操作">
+          <span className="report-management__selection" aria-live="polite">
+            已选择 {selectedRowKeys.length} 份
+          </span>
+          <Space wrap>
           <Button
             icon={<CheckSquareOutlined />}
             aria-label="全部勾选"
@@ -97,9 +99,8 @@ export function ReportManagementPage() {
           >
             批量删除
           </Button>
-        </Space>
-      </header>
-      <section className="feature-page__content" aria-label="报告列表">
+          </Space>
+        </div>
         {reportsQuery.isError ? (
           <Alert
             type="error"

@@ -2,6 +2,7 @@ import { Alert } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
+import { PageHeader } from "../../components/PageHeader";
 import { listSubscriptions } from "../subscriptions/api";
 import { getReport, listReportSummaries, type Report, type ReportSummary, runReport } from "./api";
 import { ReportFilters } from "./ReportFilters";
@@ -109,7 +110,7 @@ export function ReportCenterPage() {
 
   return (
     <main className="feature-page">
-      <header className="feature-page__header"><h1>报告中心</h1></header>
+      <PageHeader title="报告中心" />
       <section className="feature-page__content report-center" aria-label="报告中心工作区">
         <ReportFilters
           subscriptions={subscriptions.data ?? []}
@@ -129,8 +130,12 @@ export function ReportCenterPage() {
           onGenerate={() => void generate()}
         />
         <div className="report-center__main">
-          {error ? <Alert type="error" showIcon title={error} /> : null}
-          {status ? <Alert type="success" showIcon title={status} /> : null}
+          {error || status ? (
+            <div className="report-center__status" aria-live="polite">
+              {error ? <Alert type="error" showIcon title={error} /> : null}
+              {status ? <Alert type="success" showIcon title={status} /> : null}
+            </div>
+          ) : null}
           <ReportPreview report={report} />
         </div>
       </section>

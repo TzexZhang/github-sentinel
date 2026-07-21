@@ -4,6 +4,7 @@ import { Alert, Button, Empty, Popconfirm, Space, Table, Tag, Tooltip, Typograph
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
 
+import { PageHeader } from "../../components/PageHeader";
 import {
   createSubscription,
   deleteSubscription,
@@ -120,9 +121,9 @@ export function SubscriptionsPage() {
   return (
     <main className="feature-page">
       {contextHolder}
-      <header className="feature-page__header">
-        <Space style={{ width: "100%", justifyContent: "space-between" }} wrap>
-          <h1>订阅仓库</h1>
+      <PageHeader
+        title="订阅仓库"
+        actions={
           <Space>
             <Tooltip title="刷新订阅">
               <Button
@@ -144,9 +145,9 @@ export function SubscriptionsPage() {
               创建订阅
             </Button>
           </Space>
-        </Space>
-      </header>
-      <section className="feature-page__content" aria-label="订阅列表">
+        }
+      />
+      <section className="feature-page__content data-surface" aria-label="订阅列表">
         {subscriptionsQuery.isError ? (
           <Alert
             type="error"

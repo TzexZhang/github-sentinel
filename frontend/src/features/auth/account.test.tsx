@@ -27,6 +27,14 @@ function renderAccount() {
 describe("account settings", () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it("separates identity, password, and session actions", () => {
+    renderAccount();
+
+    expect(screen.getByRole("region", { name: "账号信息" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "修改密码" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "退出当前账号" })).toBeInTheDocument();
+  });
+
   it("shows current-password failures without clearing the form", async () => {
     vi.spyOn(authApi, "changePassword").mockRejectedValue(
       new ApiClientError("当前密码错误。", 400, "invalid_current_password"),

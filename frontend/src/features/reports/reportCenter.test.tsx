@@ -49,6 +49,15 @@ async function selectOption(
 describe("report center", () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it("separates report browsing from report generation controls", () => {
+    vi.spyOn(subscriptionsApi, "listSubscriptions").mockResolvedValue([]);
+
+    renderWithProviders(<ReportCenterPage />);
+
+    expect(screen.getByRole("region", { name: "浏览报告" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "生成报告" })).toBeInTheDocument();
+  });
+
   it("queries report summaries for the selected subscription and date window", async () => {
     vi.spyOn(subscriptionsApi, "listSubscriptions").mockResolvedValue([subscription]);
     const list = vi.spyOn(reportsApi, "listReportSummaries").mockResolvedValue([summary]);

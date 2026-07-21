@@ -36,6 +36,8 @@ describe("report management", () => {
     expect(await screen.findByText("first")).toBeInTheDocument();
     expect(screen.getByText("second")).toBeInTheDocument();
     expect(list).toHaveBeenCalledOnce();
+    expect(screen.getByRole("toolbar", { name: "报告批量操作" })).toBeInTheDocument();
+    expect(screen.getByText("已选择 0 份")).toBeInTheDocument();
   });
 
   it("selects and clears every report visible in the current query", async () => {
@@ -45,6 +47,7 @@ describe("report management", () => {
     await screen.findByText("first");
     await user.click(screen.getByRole("button", { name: "全部勾选" }));
     expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(3);
+    expect(screen.getByText("已选择 2 份")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "取消勾选" }));
     expect(screen.queryAllByRole("checkbox", { checked: true })).toHaveLength(0);
