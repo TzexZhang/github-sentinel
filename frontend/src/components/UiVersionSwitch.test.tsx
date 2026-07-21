@@ -59,4 +59,19 @@ describe("UiVersionSwitch", () => {
     );
     expect(replaceDashboard).not.toHaveBeenCalled();
   });
+
+  it("offers the same version choices through the compact menu", async () => {
+    const update = vi
+      .spyOn(uiApi, "setUiVersion")
+      .mockResolvedValue({ version: "gradio" });
+    vi.spyOn(uiApi, "replaceDashboard").mockImplementation(() => undefined);
+    const { user } = renderWithProviders(<UiVersionSwitch compact />);
+
+    await user.click(screen.getByRole("button", { name: "切换界面版本" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Gradio 版" }));
+
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith({ version: "gradio" }),
+    );
+  });
 });

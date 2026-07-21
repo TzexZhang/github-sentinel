@@ -1,6 +1,12 @@
-import { CloseOutlined, MenuOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
+import {
+  CloseOutlined,
+  MenuFoldOutlined,
+  MenuOutlined,
+  MenuUnfoldOutlined,
+  SafetyCertificateOutlined,
+} from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { Avatar, Button, ConfigProvider, Drawer } from "antd";
+import { Avatar, Button, ConfigProvider, Drawer, Tooltip } from "antd";
 import { useCallback, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
@@ -10,9 +16,20 @@ import type { CurrentUser } from "../features/auth/api";
 import { appTheme } from "../styles/tokens";
 import { UiVersionSwitch } from "./UiVersionSwitch";
 
+const SIDEBAR_COLLAPSED_KEY = "github_sentinel_sidebar_collapsed";
+
+function loadSidebarCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 /** Provides shared product navigation and account context for protected routes. */
 export function AppShell() {
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(loadSidebarCollapsed);
   const location = useLocation();
   const queryClient = useQueryClient();
   const currentUser = queryClient.getQueryData<CurrentUser>(
@@ -29,37 +46,66 @@ export function AppShell() {
   const closeMobileNavigation = useCallback(() => {
     setMobileNavigationOpen(false);
   }, []);
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((current) => {
+      const next = !current;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // The shell still works when browser storage is unavailable.
+      }
+      return next;
+    });
+  }, []);
 
-  const navigation = (
+  const renderNavigation = (compact: boolean) => (
     <nav className="app-shell__navigation" aria-label="主导航">
-      {navigationItems.map(({ path, label, icon: Icon }) => (
-        <NavLink
-          className={({ isActive }) =>
-            `app-shell__nav-link${isActive ? " app-shell__nav-link--active" : ""}`
-          }
-          key={path}
-          to={path}
-          aria-label={label}
-          onClick={closeMobileNavigation}
-        >
-          <Icon className="app-shell__nav-icon" />
-          <span>{label}</span>
-        </NavLink>
-      ))}
+      {navigationItems.map(({ path, label, icon: Icon }) => {
+        const link = (
+          <NavLink
+            className={({ isActive }) =>
+              `app-shell__nav-link${isActive ? " app-shell__nav-link--active" : ""}`
+            }
+            key={path}
+            to={path}
+            aria-label={label}
+            onClick={closeMobileNavigation}
+          >
+            <Icon className="app-shell__nav-icon" />
+            <span className="app-shell__nav-label">{label}</span>
+          </NavLink>
+        );
+        return compact ? (
+          <Tooltip key={path} title={label} placement="right">
+            {link}
+          </Tooltip>
+        ) : link;
+      })}
     </nav>
   );
 
   return (
     <ConfigProvider theme={appTheme}>
-      <div className="app-shell">
-        <aside className="app-shell__sidebar">
+      <div className={`app-shell${sidebarCollapsed ? " app-shell--collapsed" : ""}`}>
+        <aside className="app-shell__sidebar" aria-label="桌面主导航">
           <div className="app-shell__brand">
-            <SafetyCertificateOutlined />
-            <span>GitHub Sentinel</span>
+            <div className="app-shell__brand-mark">
+              <SafetyCertificateOutlined />
+              <span>GitHub Sentinel</span>
+            </div>
+            <Tooltip title={sidebarCollapsed ? "展开主导航" : "收起主导航"} placement="right">
+              <Button
+                className="app-shell__collapse-button"
+                type="text"
+                icon={sidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                aria-label={sidebarCollapsed ? "展开主导航" : "收起主导航"}
+                onClick={toggleSidebar}
+              />
+            </Tooltip>
           </div>
-          {navigation}
+          {renderNavigation(sidebarCollapsed)}
           <div className="app-shell__version">
-            <UiVersionSwitch />
+            <UiVersionSwitch compact={sidebarCollapsed} />
           </div>
         </aside>
 
@@ -80,7 +126,7 @@ export function AppShell() {
           open={mobileNavigationOpen}
           onClose={closeMobileNavigation}
         >
-          {navigation}
+          {renderNavigation(false)}
           <div className="app-shell__version">
             <UiVersionSwitch />
           </div>
@@ -95,9 +141,11 @@ export function AppShell() {
               aria-label="打开主导航"
               onClick={openMobileNavigation}
             />
-            <span className="app-shell__section-title">
-              {activeItem?.label ?? "GitHub Sentinel"}
-            </span>
+            <div className="app-shell__context" aria-label="当前模块">
+              <span>工作台</span>
+              <span aria-hidden="true">/</span>
+              <strong>{activeItem?.label ?? "GitHub Sentinel"}</strong>
+            </div>
             <div className="app-shell__user" aria-label={`当前用户：${displayName}`}>
               <Avatar size={30}>{displayName.slice(0, 1).toUpperCase()}</Avatar>
               <span>{displayName}</span>

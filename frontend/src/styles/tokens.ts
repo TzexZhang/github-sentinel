@@ -1,17 +1,17 @@
 import type { ConfigProviderProps } from "antd";
 
-/** Defines the restrained operational palette shared by the authenticated shell. */
+/** Defines the Sentinel Console palette shared by public and authenticated views. */
 export const appTheme: NonNullable<ConfigProviderProps["theme"]> = {
   token: {
-    colorPrimary: "#23735b",
-    colorInfo: "#2f6f9f",
-    colorError: "#b84040",
-    colorText: "#202a34",
-    colorTextSecondary: "#63717f",
-    colorBgLayout: "#f2f4f6",
+    colorPrimary: "#176b55",
+    colorInfo: "#256c99",
+    colorError: "#b23a3a",
+    colorText: "#1f2933",
+    colorTextSecondary: "#5d6b78",
+    colorBgLayout: "#f3f5f7",
     colorBgContainer: "#ffffff",
-    colorBorder: "#d8dee4",
-    borderRadius: 6,
+    colorBorder: "#d6dde3",
+    borderRadius: 5,
     borderRadiusLG: 8,
     fontFamily: 'Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
   },

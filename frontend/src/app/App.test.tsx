@@ -16,6 +16,7 @@ const currentUser: authApi.CurrentUser = {
 
 describe("dashboard application shell", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.spyOn(authApi, "getCurrentUser").mockResolvedValue(currentUser);
     vi.spyOn(subscriptionsApi, "listSubscriptions").mockResolvedValue([]);
   });
@@ -50,5 +51,21 @@ describe("dashboard application shell", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "关闭主导航" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("persists and restores the collapsed desktop navigation", async () => {
+    window.location.hash = "#/subscriptions";
+    const firstRender = renderWithProviders(<App />);
+
+    await firstRender.user.click(
+      await screen.findByRole("button", { name: "收起主导航" }),
+    );
+    expect(screen.getByRole("button", { name: "展开主导航" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("github_sentinel_sidebar_collapsed")).toBe("true");
+
+    firstRender.unmount();
+    renderWithProviders(<App />);
+
+    expect(await screen.findByRole("button", { name: "展开主导航" })).toBeInTheDocument();
   });
 });
