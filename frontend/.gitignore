@@ -16,7 +16,6 @@ e2e/__screenshots__/
 .env
 .env.local
 .env.*.local
-e2e/
 playwright-report/
 test-results/
 

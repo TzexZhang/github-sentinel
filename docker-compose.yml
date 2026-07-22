@@ -13,10 +13,10 @@ services:
       - ./data:/app/data
 
   nginx:
-    # Build the production gateway from the self-contained frontend context.
+    # Build from the repository root so the frontend image can include shared deployment config.
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: frontend/Dockerfile
     container_name: github-sentinel-nginx
     restart: unless-stopped
     depends_on:

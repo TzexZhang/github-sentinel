@@ -12,6 +12,9 @@ __pycache__
 data
 frontend/node_modules
 frontend/dist
+frontend/.vite
+frontend/coverage
 frontend/test-results
 frontend/playwright-report
+frontend/e2e/__screenshots__
 PROJECT_STRUCTURE.md
