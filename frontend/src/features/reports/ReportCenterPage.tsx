@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import { listSubscriptions } from "../subscriptions/api";
 import { getReport, listReportSummaries, type Report, type ReportSummary, runReport } from "./api";
-import { ReportFilters } from "./ReportFilters";
+import { ReportFilters, type ReportDateRange } from "./ReportFilters";
 import { ReportPreview } from "./ReportPreview";
 
 function dateInputValue(date: Date): string {
@@ -15,7 +15,7 @@ function dateInputValue(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-function defaultDateRange(): [string, string] {
+function defaultDateRange(): ReportDateRange {
   const end = new Date();
   const start = new Date(end);
   start.setDate(start.getDate() - 6);
@@ -35,14 +35,13 @@ function runStatus(reportName: string, status: string): string {
 
 /** Coordinates report browsing, generation, notification feedback and safe preview. */
 export function ReportCenterPage() {
-  const [initialStart, initialEnd] = useMemo(defaultDateRange, []);
+  const initialDateRange = useMemo(defaultDateRange, []);
   const subscriptions = useQuery({ queryKey: ["subscriptions"], queryFn: listSubscriptions });
   const [subscriptionId, setSubscriptionId] = useState<number>();
   const [summaries, setSummaries] = useState<ReportSummary[]>([]);
   const [reportId, setReportId] = useState<number>();
   const [report, setReport] = useState<Report | null>(null);
-  const [startDate, setStartDate] = useState(initialStart);
-  const [endDate, setEndDate] = useState(initialEnd);
+  const [dateRange, setDateRange] = useState<ReportDateRange>(initialDateRange);
   const [sendNotification, setSendNotification] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string>();
@@ -84,6 +83,7 @@ export function ReportCenterPage() {
   };
   const generate = async () => {
     if (!subscriptionId) return;
+    const [startDate, endDate] = dateRange;
     if (!startDate || !endDate || startDate > endDate) {
       setError("结束日期必须大于或等于开始日期。");
       return;
@@ -109,7 +109,7 @@ export function ReportCenterPage() {
   };
 
   return (
-    <main className="feature-page">
+    <main className="feature-page feature-page--report-center">
       <PageHeader title="报告中心" />
       <section className="feature-page__content report-center" aria-label="报告中心工作区">
         <ReportFilters
@@ -117,14 +117,12 @@ export function ReportCenterPage() {
           subscriptionId={subscriptionId}
           reports={summaries}
           reportId={reportId}
-          startDate={startDate}
-          endDate={endDate}
+          dateRange={dateRange}
           sendNotification={sendNotification}
           busy={busy}
           onSubscriptionChange={selectSubscription}
           onReportChange={(id) => void selectReport(id)}
-          onStartDateChange={setStartDate}
-          onEndDateChange={setEndDate}
+          onDateRangeChange={setDateRange}
           onSendNotificationChange={setSendNotification}
           onQuery={() => subscriptionId && void loadSummaries(subscriptionId, true)}
           onGenerate={() => void generate()}

@@ -130,6 +130,7 @@ The default dashboard is a React single-page application. A functionally equival
 Capabilities include:
 
 - Provide React and Gradio visual operation entries without changing the public route.
+- Open or refresh nested login, subscription, report, and account pages directly through React History API routes.
 - Manage and delete subscriptions through forms.
 - Automatically load the report list after a subscription is selected.
 - Query reports by recent time range or custom date range.

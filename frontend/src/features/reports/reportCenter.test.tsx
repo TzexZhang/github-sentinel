@@ -56,6 +56,9 @@ describe("report center", () => {
 
     expect(screen.getByRole("region", { name: "浏览报告" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "生成报告" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "生成报告日期" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("开始日期")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("结束日期")).toBeInTheDocument();
   });
 
   it("queries report summaries for the selected subscription and date window", async () => {
