@@ -269,28 +269,21 @@ For focused React development, run Vite in another terminal. API calls proxy to 
 pnpm --dir frontend dev
 ```
 
-Use the Compose development gateway to verify that React and Gradio switch on the same `/dashboard` route:
-
-```powershell
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
-```
-
 After startup, open:
 
 | Page/API | URL |
 | ---- | ---- |
-| Dashboard through the full gateway | `http://127.0.0.1:7680/dashboard` |
 | React through Vite only | `http://127.0.0.1:5173/dashboard/` |
 | API Docs | `http://127.0.0.1:8000/docs` |
 | Health Check | `http://127.0.0.1:8000/api/health` |
 
-The first two commands support focused development. The Compose gateway is required for a complete same-route UI-switch test. On Windows, `scripts/dev.py` runs Uvicorn in the current process with a bounded graceful-shutdown timeout so IDE breakpoints work without a reload subprocess.
+The first two commands support focused host development. On Windows, `scripts/dev.py` runs Uvicorn in the current process with a bounded graceful-shutdown timeout so IDE breakpoints work without a reload subprocess.
 
 ### 6.4 UI Routing And Rollback
 
 The production gateway routes `/dashboard` using the HttpOnly `github_sentinel_ui_version` Cookie. Missing or invalid values default to React; valid values are `react` and `gradio`. The internal Gradio mount is not a supported public URL.
 
-React uses History API routes such as `/dashboard/login`, `/dashboard/subscriptions`, and `/dashboard/reports`; URLs do not contain `#`. Production and development Nginx configurations fall back `/dashboard/*` requests to the React SPA, so nested routes can be refreshed directly.
+React uses History API routes such as `/dashboard/login`, `/dashboard/subscriptions`, and `/dashboard/reports`; URLs do not contain `#`. Production Nginx and development Vite both fall back `/dashboard/*` requests to the React SPA, so nested routes can be refreshed directly.
 
 React assets use immutable long-term caching. Dashboard HTML and Gradio responses use `Cache-Control: no-store` and `Vary: Cookie`. Set `UI_VERSION_COOKIE_SECURE=true` when production is served over HTTPS.
 

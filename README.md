@@ -121,12 +121,6 @@ uv run python scripts/dev.py
 pnpm --dir frontend dev
 ```
 
-需要验证 `/dashboard` 同路由版本切换时，必须通过 Compose 开发网关启动完整环境：
-
-```powershell
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
-```
-
 > 自定义端口: `uv run python scripts/dev.py --port 8001`
 
 > 💡 **关于热重载**:本项目不使用 uvicorn 的 `--reload`——它在 Windows 上会卡死在 `Waiting for connections to close`(uvicorn 已知缺陷)。改完代码后请手动停止(Ctrl+C)再重新运行上述命令。`scripts/dev.py` 已内置优雅关闭超时(`--timeout-graceful-shutdown 3`),正常情况下按一次 Ctrl+C 即可停止;若残留连接导致短暂等待,连按两次 Ctrl+C 可立即强退。
@@ -215,7 +209,7 @@ uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_
 
 系统同时提供 FastAPI 接口、React Dashboard 和保留的 Gradio Dashboard。生产网关根据 HttpOnly Cookie `github_sentinel_ui_version=react|gradio` 在同一个公开路由 `/dashboard` 分流；Cookie 缺失或值无效时默认进入 React。内部 Gradio 挂载路径不是公共访问接口。
 
-React 使用 History 路由，页面地址为 `/dashboard/login`、`/dashboard/subscriptions`、`/dashboard/reports` 等，不使用 `#`。生产和开发 Nginx 均将 `/dashboard/*` 的直接访问回退到 React SPA，因此刷新嵌套页面不会返回 404。
+React 使用 History 路由，页面地址为 `/dashboard/login`、`/dashboard/subscriptions`、`/dashboard/reports` 等，不使用 `#`。生产 Nginx 和开发 Vite 均将 `/dashboard/*` 的直接访问回退到 React SPA，因此刷新嵌套页面不会返回 404。
 
 React 静态资源使用长期不可变缓存；`/dashboard` HTML 和 Gradio 响应使用 `Cache-Control: no-store` 与 `Vary: Cookie`，避免版本切换后命中错误缓存。生产环境启用 HTTPS 时应设置 `UI_VERSION_COOKIE_SECURE=true`。
 

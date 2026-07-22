@@ -1,0 +1,5 @@
+# Exclude local dependency, build, and test outputs from the frontend image context.
+node_modules
+dist
+test-results
+playwright-report
